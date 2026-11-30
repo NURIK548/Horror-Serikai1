@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="google-site-verification" content="UkgQzkoQ-TT81T5SEm4ne0-LxACB6mJGSg4w5UCoQA8" />
-<meta name="description" content="БЕЗДНА: ПОБЕГ 3D — қараңғы бункерден қашу хоррор ойыны. 3 кілт тауып, монстрдан шкафтарға тығылып аман қал.">
+<meta name="description" content="БЕЗДНА: ПОБЕГ 3D — өте қорқынышты бункер хоррор ойыны. 3 кілт тауып, монстрдан шкафтарға тығылып аман қал.">
 <title>БЕЗДНА: ПОБЕГ 3D</title>
 <style>
   * {
@@ -19,7 +19,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #030305;
+    background: #020203;
     font-family: 'Courier New', Courier, monospace, sans-serif;
     color: #e5e7eb;
     touch-action: none;
@@ -31,6 +31,7 @@
     height: 100%;
     display: block;
     z-index: 1;
+    transition: filter 0.2s ease;
   }
   #static-noise {
     position: fixed;
@@ -47,8 +48,17 @@
     inset: 0;
     pointer-events: none;
     z-index: 5;
-    box-shadow: inset 0 0 90px rgba(220, 38, 38, 0);
-    transition: box-shadow 0.12s;
+    box-shadow: inset 0 0 110px rgba(153, 27, 27, 0.35);
+    transition: box-shadow 0.1s;
+  }
+  #jumpscare-flash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, rgba(220, 38, 38, 0.55) 0%, rgba(127, 29, 29, 0.25) 55%, rgba(0, 0, 0, 0.92) 100%);
+    pointer-events: none;
+    z-index: 9;
+    opacity: 0;
+    transition: opacity 0.08s ease-out;
   }
 
   /* Шкаф ішіндегі есік саңылаулары */
@@ -58,8 +68,8 @@
     z-index: 8;
     pointer-events: none;
     background:
-      linear-gradient(90deg, #020203 0%, #020203 24%, transparent 25%, transparent 32%, #020203 33%, #020203 67%, transparent 68%, transparent 75%, #020203 76%, #020203 100%),
-      radial-gradient(circle, transparent 40%, rgba(0,0,0,0.92) 95%);
+      linear-gradient(90deg, #010102 0%, #010102 24%, transparent 25%, transparent 32%, #010102 33%, #010102 67%, transparent 68%, transparent 75%, #010102 76%, #010102 100%),
+      radial-gradient(circle, transparent 36%, rgba(0,0,0,0.96) 95%);
   }
 
   .cinema-bar {
@@ -72,8 +82,8 @@
     pointer-events: none;
     transition: height 0.45s ease;
   }
-  .cinema-bar.top { top: 0; border-bottom: 1px solid rgba(220, 38, 38, 0.35); }
-  .cinema-bar.bottom { bottom: 0; border-top: 1px solid rgba(220, 38, 38, 0.35); }
+  .cinema-bar.top { top: 0; border-bottom: 1px solid rgba(220, 38, 38, 0.45); }
+  .cinema-bar.bottom { bottom: 0; border-top: 1px solid rgba(220, 38, 38, 0.45); }
   body.cinematic .cinema-bar { height: 12vh; }
 
   #scanlines {
@@ -84,8 +94,8 @@
     opacity: 0;
     background: repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.035) 0px,
-      rgba(255, 255, 255, 0.035) 1px,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
       transparent 2px,
       transparent 4px
     );
@@ -93,14 +103,14 @@
   }
   body.cinematic #scanlines,
   body.horror-hud #scanlines {
-    opacity: 0.6;
+    opacity: 0.72;
   }
 
   #rotate-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: #07070a;
+    background: #050203;
     z-index: 9999;
     flex-direction: column;
     align-items: center;
@@ -129,8 +139,7 @@
     position: fixed;
     inset: 0;
     background:
-      radial-gradient(circle at 50% 38%, rgba(185, 28, 28, 0.25), transparent 62%),
-      linear-gradient(180deg, rgba(4, 4, 7, 0.92) 0%, rgba(2, 2, 4, 0.98) 100%);
+      radial-gradient(circle at 50% 35%, rgba(153, 27, 27, 0.34), rgba(10, 2, 4, 0.88) 58%, rgba(1, 1, 2, 0.99) 100%);
     z-index: 50;
     display: flex;
     flex-direction: column;
@@ -147,39 +156,40 @@
     gap: 7px;
     font-size: 0.72rem;
     letter-spacing: 3px;
-    color: #fca5a5;
-    background: rgba(127, 29, 29, 0.4);
-    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+    background: rgba(127, 29, 29, 0.55);
+    border: 1px solid rgba(239, 68, 68, 0.7);
     padding: 4px 12px;
     border-radius: 4px;
     margin-bottom: 8px;
+    box-shadow: 0 0 18px rgba(220, 38, 38, 0.35);
   }
   .rec-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: #ef4444;
-    box-shadow: 0 0 8px #ef4444;
-    animation: blinkRec 1s infinite;
+    box-shadow: 0 0 10px #ef4444;
+    animation: blinkRec 0.85s infinite;
   }
   @keyframes blinkRec {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.15; }
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.15; transform: scale(0.8); }
   }
 
   h1 {
-    font-size: clamp(1.7rem, 4.4vw, 2.9rem);
-    letter-spacing: 5px;
+    font-size: clamp(1.75rem, 4.6vw, 3rem);
+    letter-spacing: 6px;
     color: #dc2626;
-    text-shadow: 0 0 20px rgba(220, 38, 38, 0.8), 2px 0 0 rgba(255,255,255,0.1);
+    text-shadow: 0 0 26px rgba(220, 38, 38, 0.95), -2px 0 0 rgba(127, 29, 29, 0.8), 2px 0 0 rgba(255,255,255,0.12);
     margin-bottom: 8px;
-    animation: glitchTitle 4s infinite;
+    animation: glitchTitle 2.8s infinite;
   }
   @keyframes glitchTitle {
-    0%, 93%, 100% { transform: translate(0, 0); }
-    94% { transform: translate(-3px, 1px); }
-    95% { transform: translate(3px, -1px); }
-    96% { transform: translate(-1px, 0); }
+    0%, 90%, 100% { transform: translate(0, 0) skewX(0deg); }
+    91% { transform: translate(-4px, 1px) skewX(-4deg); }
+    92% { transform: translate(4px, -1px) skewX(4deg); }
+    93% { transform: translate(-2px, 0) skewX(0deg); }
   }
 
   .desc {
@@ -191,9 +201,9 @@
   }
   .best-badge {
     font-size: 0.78rem;
-    color: #fde047;
-    background: rgba(24, 18, 4, 0.85);
-    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: #fca5a5;
+    background: rgba(38, 6, 9, 0.9);
+    border: 1px solid rgba(239, 68, 68, 0.55);
     padding: 5px 12px;
     border-radius: 4px;
     margin-bottom: 12px;
@@ -202,27 +212,118 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 6px 16px;
-    background: rgba(20, 6, 8, 0.82);
-    border: 1px solid rgba(220, 38, 38, 0.35);
+    background: rgba(16, 3, 5, 0.88);
+    border: 1px solid rgba(220, 38, 38, 0.45);
     padding: 10px 16px;
     border-radius: 4px;
     font-size: 0.78rem;
     text-align: left;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+  }
+  .menu-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
   }
   .btn-main {
-    background: linear-gradient(180deg, #b91c1c, #450a0a);
+    background: linear-gradient(180deg, #991b1b, #350507);
     color: #fef2f2;
     border: 1px solid #f87171;
-    padding: 12px 34px;
-    font-size: 0.98rem;
+    padding: 12px 30px;
+    font-size: 0.96rem;
     font-weight: 700;
     letter-spacing: 3px;
     border-radius: 4px;
     cursor: pointer;
-    box-shadow: 0 0 26px rgba(220, 38, 38, 0.65);
+    box-shadow: 0 0 28px rgba(220, 38, 38, 0.75);
   }
   .btn-main:active { transform: scale(0.96); }
+
+  .btn-secondary {
+    background: rgba(18, 4, 6, 0.92);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    padding: 12px 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(153, 27, 27, 0.4);
+  }
+  .btn-secondary:active { transform: scale(0.96); }
+
+  /* Настройка модалы */
+  #settings-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .settings-card {
+    width: min(94vw, 440px);
+    background: linear-gradient(180deg, #160406 0%, #070203 100%);
+    border: 1px solid rgba(239, 68, 68, 0.65);
+    border-left: 4px solid #dc2626;
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 0 40px rgba(185, 28, 28, 0.45);
+    text-align: left;
+  }
+  .settings-title {
+    font-size: 1rem;
+    letter-spacing: 2px;
+    color: #f87171;
+    margin-bottom: 14px;
+    font-weight: 800;
+  }
+  .setting-row {
+    margin-bottom: 13px;
+  }
+  .setting-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #fca5a5;
+    margin-bottom: 6px;
+  }
+  .setting-range {
+    width: 100%;
+    accent-color: #dc2626;
+    cursor: pointer;
+  }
+  .choice-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .choice-btn {
+    background: rgba(25, 6, 8, 0.9);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #d1d5db;
+    padding: 7px 6px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .choice-btn.active {
+    background: #991b1b;
+    border-color: #f87171;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.5);
+  }
+  .settings-footer {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
 
   /* Кино рассказ */
   #story-box {
@@ -231,15 +332,15 @@
     bottom: 14vh;
     transform: translateX(-50%);
     width: min(92vw, 680px);
-    background: rgba(10, 3, 5, 0.9);
+    background: rgba(10, 3, 5, 0.92);
     border-left: 4px solid #dc2626;
-    border-top: 1px solid rgba(239, 68, 68, 0.35);
+    border-top: 1px solid rgba(239, 68, 68, 0.4);
     border-right: 1px solid rgba(239, 68, 68, 0.25);
-    border-bottom: 1px solid rgba(239, 68, 68, 0.35);
+    border-bottom: 1px solid rgba(239, 68, 68, 0.4);
     border-radius: 4px;
     padding: 14px 18px;
     z-index: 30;
-    box-shadow: 0 12px 42px rgba(0, 0, 0, 0.95), 0 0 22px rgba(185, 28, 28, 0.3);
+    box-shadow: 0 12px 42px rgba(0, 0, 0, 0.95), 0 0 24px rgba(185, 28, 28, 0.35);
   }
   #story-chapter {
     font-size: 0.72rem;
@@ -294,16 +395,16 @@
     align-items: flex-start;
   }
   .stats-box {
-    background: rgba(12, 3, 5, 0.82);
+    background: rgba(12, 3, 5, 0.85);
     border-left: 3px solid #dc2626;
-    border-top: 1px solid rgba(239, 68, 68, 0.32);
+    border-top: 1px solid rgba(239, 68, 68, 0.35);
     border-right: 1px solid rgba(239, 68, 68, 0.22);
-    border-bottom: 1px solid rgba(239, 68, 68, 0.32);
+    border-bottom: 1px solid rgba(239, 68, 68, 0.35);
     padding: 8px 13px;
     border-radius: 4px;
     font-size: 0.8rem;
     letter-spacing: 0.5px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
   }
   .radar-row {
     display: flex;
@@ -312,8 +413,8 @@
     flex-wrap: wrap;
   }
   .radar-box {
-    background: rgba(16, 4, 6, 0.85);
-    border: 1px solid rgba(220, 38, 38, 0.5);
+    background: rgba(16, 4, 6, 0.88);
+    border: 1px solid rgba(220, 38, 38, 0.55);
     padding: 5px 10px;
     border-radius: 4px;
     font-size: 0.73rem;
@@ -321,7 +422,7 @@
     color: #fca5a5;
   }
   .key-compass {
-    background: rgba(24, 18, 4, 0.85);
+    background: rgba(24, 18, 4, 0.88);
     border: 1px solid rgba(250, 204, 21, 0.45);
     padding: 5px 10px;
     border-radius: 4px;
@@ -353,8 +454,8 @@
     width: 40px;
     height: 40px;
     border-radius: 4px;
-    background: rgba(15, 5, 7, 0.82);
-    border: 1px solid rgba(239, 68, 68, 0.45);
+    background: rgba(15, 5, 7, 0.86);
+    border: 1px solid rgba(239, 68, 68, 0.5);
     color: #fca5a5;
     font-size: 1.05rem;
     display: flex;
@@ -373,27 +474,27 @@
   #crosshair::before, #crosshair::after {
     content: '';
     position: absolute;
-    background: rgba(239, 68, 68, 0.75);
+    background: rgba(239, 68, 68, 0.85);
   }
   #crosshair::before { left: 5px; top: 0; width: 2px; height: 12px; }
   #crosshair::after { top: 5px; left: 0; height: 2px; width: 12px; }
 
   #msg-toast {
     position: absolute;
-    top: 17%;
+    top: 18%;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(20, 4, 6, 0.92);
-    border: 1px solid rgba(239, 68, 68, 0.7);
-    padding: 7px 16px;
+    background: rgba(26, 3, 6, 0.95);
+    border: 1px solid rgba(239, 68, 68, 0.85);
+    padding: 8px 18px;
     border-radius: 4px;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     letter-spacing: 1px;
-    color: #fca5a5;
+    color: #fecaca;
     opacity: 0;
-    transition: opacity 0.25s;
+    transition: opacity 0.2s;
     white-space: nowrap;
-    box-shadow: 0 0 20px rgba(220, 38, 38, 0.4);
+    box-shadow: 0 0 26px rgba(220, 38, 38, 0.55);
   }
 
   #joystick-zone {
@@ -403,8 +504,8 @@
     width: 116px;
     height: 116px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(127, 29, 29, 0.18), rgba(5, 2, 3, 0.5));
-    border: 1.5px solid rgba(239, 68, 68, 0.45);
+    background: radial-gradient(circle, rgba(127, 29, 29, 0.2), rgba(5, 2, 3, 0.55));
+    border: 1.5px solid rgba(239, 68, 68, 0.5);
     pointer-events: auto;
   }
   #joystick-knob {
@@ -416,8 +517,8 @@
     margin: -23px 0 0 -23px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #ef4444, #450a0a);
-    border: 1.5px solid rgba(254, 202, 202, 0.65);
-    box-shadow: 0 0 16px rgba(220, 38, 38, 0.7);
+    border: 1.5px solid rgba(254, 202, 202, 0.7);
+    box-shadow: 0 0 18px rgba(220, 38, 38, 0.75);
   }
 
   .action-pad {
@@ -439,8 +540,8 @@
     height: 52px;
     padding: 0 11px;
     border-radius: 4px;
-    background: rgba(16, 5, 7, 0.84);
-    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: rgba(16, 5, 7, 0.86);
+    border: 1px solid rgba(239, 68, 68, 0.45);
     color: #f3f4f6;
     font-size: 0.74rem;
     font-weight: 700;
@@ -452,16 +553,16 @@
     box-shadow: 0 4px 16px rgba(0,0,0,0.65);
   }
   .act-btn.active {
-    background: rgba(153, 27, 27, 0.9);
+    background: rgba(153, 27, 27, 0.92);
     border-color: #f87171;
-    box-shadow: 0 0 14px rgba(220, 38, 38, 0.6);
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.65);
   }
   #btn-interact {
     background: linear-gradient(180deg, #dc2626, #7f1d1d);
     color: #fff;
     font-weight: 800;
     border-color: #fca5a5;
-    box-shadow: 0 0 20px rgba(220, 38, 38, 0.75);
+    box-shadow: 0 0 22px rgba(220, 38, 38, 0.8);
   }
 </style>
 </head>
@@ -471,6 +572,7 @@
 <div class="cinema-bar bottom"></div>
 <div id="scanlines"></div>
 <div id="locker-slits" class="hidden"></div>
+<div id="jumpscare-flash"></div>
 
 <div id="rotate-overlay">
   <div class="phone-icon"></div>
@@ -481,6 +583,52 @@
 <canvas id="game-canvas"></canvas>
 <canvas id="static-noise"></canvas>
 <div id="danger-vignette"></div>
+
+<!-- Настройка терезесі -->
+<div id="settings-modal" class="hidden">
+  <div class="settings-card">
+    <div class="settings-title">⚙ НАСТРОЙКА • ХОРРОР ПАРАМЕТРЛЕРІ</div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>🔊 Дыбыс қаттылығы</span>
+        <span id="val-volume">72%</span>
+      </div>
+      <input id="range-volume" class="setting-range" type="range" min="0" max="100" value="72">
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>🌑 Қараңғылық / Жарық</span></div>
+      <div class="choice-group" id="darkness-group">
+        <button class="choice-btn" data-val="dim">Күңгірт</button>
+        <button class="choice-btn active" data-val="dark">Қараңғы</button>
+        <button class="choice-btn" data-val="abyss">Түнек</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>🎯 Камера сезімталдығы</span></div>
+      <div class="choice-group" id="sens-group">
+        <button class="choice-btn" data-val="0.003">Баяу</button>
+        <button class="choice-btn active" data-val="0.0045">Орташа</button>
+        <button class="choice-btn" data-val="0.007">Жоғары</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>⚡ Скример және шу</span></div>
+      <div class="choice-group" id="horror-group">
+        <button class="choice-btn" data-val="0.7">Қалыпты</button>
+        <button class="choice-btn active" data-val="1.15">Үрейлі</button>
+        <button class="choice-btn" data-val="1.5">Кошмар</button>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <button id="btn-close-settings" class="btn-main" style="padding:9px 22px; font-size:0.84rem;">САҚТАУ</button>
+    </div>
+  </div>
+</div>
 
 <!-- Кино рассказ -->
 <div id="story-box" class="hidden">
@@ -494,9 +642,9 @@
 
 <!-- Басты хоррор экран -->
 <div id="start-screen" class="overlay-screen">
-  <div class="rec-tag"><span class="rec-dot"></span>CAM-09 • ОБЪЕКТ БОСТАНДЫҚТА</div>
+  <div class="rec-tag"><span class="rec-dot"></span>CAM-09 • ҚАУІП ДЕҢГЕЙІ: ҚЫЗЫЛ</div>
   <h1>БЕЗДНА: ПОБЕГ</h1>
-  <p class="desc">Қараңғы бункерде 3 кілт тауып, гермоесікті ашыңыз. Темір торлардан тыныш өтіңіз, ал Тіршілік иесі қуса — <b>темір шкафтарға</b> кіріп тығылыңыз!</p>
+  <p class="desc">Түнек басып алған бункерде 3 кілт тауып, гермоесікті аш. Темір торлардан тыныш өт, ал Тіршілік иесі жақындаса — <b>темір шкафтарға</b> кіріп тығыл!</p>
   <div id="menu-best-time" class="best-badge">🏆 РЕКОРД: --:--</div>
   <div class="tips">
     <div>🕹 <b>Сол жақ / WASD:</b> Жүру</div>
@@ -504,7 +652,10 @@
     <div>🚪 <b>Шкаф (E):</b> Монстрдан тығылу</div>
     <div>🤫 <b>Тыныш (C / Shift):</b> Тор &amp; Жүгіру</div>
   </div>
-  <button id="start-btn" class="btn-main">КИНОНЫ БАСТАУ</button>
+  <div class="menu-actions">
+    <button id="start-btn" class="btn-main">ТҮНЕККЕ КІРУ</button>
+    <button id="open-settings-btn" class="btn-secondary">⚙ НАСТРОЙКА</button>
+  </div>
 </div>
 
 <!-- Соңғы экран -->
@@ -532,6 +683,7 @@
       </div>
     </div>
     <div class="top-btns">
+      <button id="hud-settings-btn" class="icon-btn">⚙</button>
       <button id="btn-mute" class="icon-btn">🔊</button>
       <button id="btn-fullscreen" class="icon-btn">⛶</button>
     </div>
@@ -561,12 +713,13 @@ const audio = {
   masterGain: null,
   noiseGain: null,
   muted: false,
+  volume: 0.72,
   init() {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioCtx();
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0.72;
+    this.masterGain.gain.value = this.muted ? 0 : this.volume;
     this.masterGain.connect(this.ctx.destination);
     this.startDrone();
     this.startStaticAudio();
@@ -574,21 +727,27 @@ const audio = {
   resume() {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   },
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+    }
+  },
   setMuted(m) {
     this.muted = m;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.05);
+      this.masterGain.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.05);
     }
   },
   startDrone() {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.value = 39;
+    osc.frequency.value = 34;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 105;
-    gain.gain.value = 0.15;
+    filter.frequency.value = 95;
+    gain.gain.value = 0.22;
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.masterGain);
@@ -607,7 +766,7 @@ const audio = {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = 1800;
+    filter.frequency.value = 1950;
 
     this.noiseGain = this.ctx.createGain();
     this.noiseGain.gain.value = 0;
@@ -619,7 +778,7 @@ const audio = {
   },
   setStaticLevel(level) {
     if (this.noiseGain && this.ctx) {
-      const target = this.muted ? 0 : Math.min(0.3, level * 0.3);
+      const target = this.muted ? 0 : Math.min(0.38, level * 0.36);
       this.noiseGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
     }
   },
@@ -638,43 +797,44 @@ const audio = {
   },
   playHeartbeat() {
     if (!this.ctx || this.muted) return;
-    this.playTone(58, 'sine', 0.14, 0.36);
-    setTimeout(() => this.playTone(48, 'sine', 0.18, 0.28), 140);
+    this.playTone(54, 'sine', 0.14, 0.42);
+    setTimeout(() => this.playTone(42, 'sine', 0.18, 0.34), 130);
   },
   playLockerDoor() {
     this.playTone(140, 'sawtooth', 0.16, 0.25);
     setTimeout(() => this.playTone(95, 'square', 0.12, 0.2), 90);
   },
   playGrateCreak() {
-    this.playTone(165, 'sawtooth', 0.22, 0.26);
-    setTimeout(() => this.playTone(115, 'triangle', 0.25, 0.22), 110);
+    this.playTone(175, 'sawtooth', 0.24, 0.3);
+    setTimeout(() => this.playTone(110, 'triangle', 0.26, 0.24), 110);
   },
   playRandomEvent() {
-    this.playTone(66, 'sawtooth', 0.55, 0.22);
+    this.playTone(58, 'sawtooth', 0.65, 0.32);
+    setTimeout(() => this.playTone(310, 'square', 0.14, 0.22), 60);
   },
   playStep(vol = 0.12) { this.playTone(75, 'triangle', 0.08, vol); },
   playClick() { this.playTone(900, 'square', 0.04, 0.15); },
   playPickup() { this.playTone(620, 'sine', 0.26, 0.28); },
-  playAlert() { this.playTone(210, 'sawtooth', 0.38, 0.28); },
+  playAlert() { this.playTone(195, 'sawtooth', 0.45, 0.34); },
   playScream() {
     if (!this.ctx || this.muted) return;
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(240, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(72, this.ctx.currentTime + 0.85);
+    osc.frequency.setValueAtTime(260, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(64, this.ctx.currentTime + 0.95);
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(520, this.ctx.currentTime);
-    filter.Q.value = 3.2;
+    filter.frequency.setValueAtTime(580, this.ctx.currentTime);
+    filter.Q.value = 3.5;
     gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.32, this.ctx.currentTime + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.9);
+    gain.gain.linearRampToValueAtTime(0.38, this.ctx.currentTime + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.98);
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.masterGain);
     osc.start();
-    osc.stop(this.ctx.currentTime + 0.92);
+    osc.stop(this.ctx.currentTime + 1.0);
   }
 };
 
@@ -700,9 +860,9 @@ const CELL = 4;
 const BEST_TIME_KEY = 'bezdna_best_seconds';
 
 const INTRO_STORY = [
-  "«Дабыл №9: Карантин бұзылды...» Қараңғы дәліздің арғы басында қызыл көзді бейне бір сәт жылт етіп, түнекке сіңді!",
-  "Ол жарық пен дыбысқа шабуылдайды. Темір торлардан тыныш өт, ал қуып жетсе — темір шкафтарға кіріп тығыл!",
-  "3 кілт тауып, гермоесікті аш. Жоғарғы компас кілттердің қай бағытта екенін көрсетеді..."
+  "«Дабыл №9: Карантин бұзылды...» Қараңғы дәліздің арғы басында қандай да бір қара көлеңке жылт етіп, түнекке сіңді!",
+  "Ол жарық пен дыбысқа аңдып шабуылдайды. Темір торлардан тыныш өт, ал қуып жетсе — темір шкафтарға кіріп тығыл!",
+  "3 кілт тауып, гермоесікті аш. Артыңдағы үрей әр қадам сайын жақындап келеді..."
 ];
 
 const ESCAPE_STORY = [
@@ -715,6 +875,9 @@ const state = {
   mode: 'menu',
   pausedPortrait: false,
   muted: false,
+  darknessMode: 'dark',
+  lookSensitivity: 0.0045,
+  horrorIntensity: 1.15,
   keys: 0,
   battery: 100,
   stamina: 100,
@@ -722,7 +885,7 @@ const state = {
   bestSeconds: null,
   flashOn: true,
   flashBlackoutTimer: 0,
-  randomEventTimer: 11,
+  randomEventTimer: 8.5,
   grateCooldown: 0,
   crouching: false,
   sprinting: false,
@@ -745,10 +908,46 @@ const state = {
   escapeTime: 0
 };
 
-let scene, camera, renderer, flashLight, dimGlowLight, monster, monsterLight, exitDoor;
+let scene, camera, renderer, flashLight, dimGlowLight, ambientLight, monster, monsterLight, exitDoor;
 let noiseCanvas, noiseCtx;
 let walls = [], items = [], grates = [];
 const clock = new THREE.Clock();
+
+function applyDarknessSettings() {
+  if (!scene || !ambientLight || !dimGlowLight) return;
+  const canvas = document.getElementById('game-canvas');
+  if (state.darknessMode === 'dim') {
+    scene.fog.color.setHex(0x070609);
+    scene.fog.density = 0.055;
+    ambientLight.color.setHex(0x2d2026);
+    ambientLight.intensity = 0.85;
+    dimGlowLight.intensity = 0.9;
+    canvas.style.filter = 'contrast(1.15) brightness(0.95)';
+  } else if (state.darknessMode === 'abyss') {
+    scene.fog.color.setHex(0x020102);
+    scene.fog.density = 0.092;
+    ambientLight.color.setHex(0x160709);
+    ambientLight.intensity = 0.38;
+    dimGlowLight.intensity = 0.45;
+    canvas.style.filter = 'contrast(1.38) brightness(0.72)';
+  } else {
+    scene.fog.color.setHex(0x040204);
+    scene.fog.density = 0.072;
+    ambientLight.color.setHex(0x221014);
+    ambientLight.intensity = 0.62;
+    dimGlowLight.intensity = 0.68;
+    canvas.style.filter = 'contrast(1.25) brightness(0.84)';
+  }
+}
+
+function triggerJumpscareFlash(msgText) {
+  const flashEl = document.getElementById('jumpscare-flash');
+  if (flashEl) {
+    flashEl.style.opacity = String(Math.min(0.95, 0.65 * state.horrorIntensity));
+    setTimeout(() => { flashEl.style.opacity = '0'; }, 190);
+  }
+  if (msgText) showToast(msgText);
+}
 
 function formatTime(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -801,6 +1000,7 @@ function renderStaticNoise(intensity) {
     noiseCanvas.style.opacity = '0';
     return;
   }
+  const scaled = intensity * state.horrorIntensity;
   const w = noiseCanvas.width;
   const h = noiseCanvas.height;
   const img = noiseCtx.createImageData(w, h);
@@ -808,26 +1008,33 @@ function renderStaticNoise(intensity) {
   for (let i = 0; i < d.length; i += 4) {
     const v = Math.random() * 255;
     d[i] = v;
-    d[i + 1] = v;
-    d[i + 2] = v;
-    d[i + 3] = Math.min(230, intensity * 210);
+    d[i + 1] = Math.random() < 0.25 ? 0 : v * 0.6;
+    d[i + 2] = Math.random() < 0.25 ? 0 : v * 0.6;
+    d[i + 3] = Math.min(245, scaled * 220);
   }
   noiseCtx.putImageData(img, 0, 0);
-  noiseCanvas.style.opacity = String(Math.min(0.85, intensity * 0.9));
+  noiseCanvas.style.opacity = String(Math.min(0.92, scaled * 0.95));
 }
 
 function createWallTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#262930';
+  g.fillStyle = '#1c181b';
   g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2500; i++) {
-    const v = 25 + Math.random() * 35;
-    g.fillStyle = `rgb(${v},${v},${v+4})`;
+  for (let i = 0; i < 2800; i++) {
+    const v = 16 + Math.random() * 28;
+    g.fillStyle = `rgb(${v + 4},${v},${v + 2})`;
     g.fillRect(Math.random()*256, Math.random()*256, 3, 3);
   }
-  g.strokeStyle = 'rgba(0,0,0,0.45)';
+  // Қанды дақтар мен сызаттар
+  for (let s = 0; s < 5; s++) {
+    const sx = 20 + Math.random() * 210;
+    const sy = 20 + Math.random() * 190;
+    g.fillStyle = 'rgba(125, 12, 18, 0.36)';
+    g.fillRect(sx, sy, 6 + Math.random() * 10, 24 + Math.random() * 45);
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.65)';
   g.lineWidth = 4;
   g.strokeRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -877,20 +1084,21 @@ function getWallAdjacentPose(cellX, cellZ, wx, wz) {
 function initThree() {
   const canvas = document.getElementById('game-canvas');
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050609, 0.062);
+  scene.fog = new THREE.FogExp2(0x040204, 0.072);
 
   camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 45);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
-  scene.add(new THREE.AmbientLight(0x283044, 0.95));
+  ambientLight = new THREE.AmbientLight(0x221014, 0.62);
+  scene.add(ambientLight);
 
-  dimGlowLight = new THREE.PointLight(0x64748b, 0.75, 8.5, 1.6);
+  dimGlowLight = new THREE.PointLight(0x7f1d1d, 0.68, 7.5, 1.7);
   dimGlowLight.position.set(0, 0.2, 0);
   camera.add(dimGlowLight);
 
-  flashLight = new THREE.SpotLight(0xfff8e2, 4.5, 32, Math.PI / 4.4, 0.38, 1.05);
+  flashLight = new THREE.SpotLight(0xfff1d6, 4.4, 28, Math.PI / 4.6, 0.42, 1.15);
   flashLight.position.set(0, 0, 0);
   flashLight.target.position.set(0, 0, -1);
   camera.add(flashLight);
@@ -898,8 +1106,8 @@ function initThree() {
   scene.add(camera);
 
   const wallTex = createWallTexture();
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x120f12, roughness: 0.88 });
 
   const size = MAP.length * CELL;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), floorMat);
@@ -922,8 +1130,8 @@ function initThree() {
   const grateGeo = new THREE.BoxGeometry(2.1, 0.04, 2.1);
   const grateMat = new THREE.MeshStandardMaterial({ color: 0x3f2e26, roughness: 0.7, metalness: 0.65 });
 
-  const signTexA = createSignTexture('SEC-09 // DANGER', '#ef4444');
-  const signTexB = createSignTexture('DO NOT RUN', '#facc15');
+  const signTexA = createSignTexture('DO NOT ENTER', '#ef4444');
+  const signTexB = createSignTexture('IT HEARS YOU', '#dc2626');
   const signGeo = new THREE.PlaneGeometry(1.5, 0.75);
 
   for (let z = 0; z < MAP.length; z++) {
@@ -938,7 +1146,6 @@ function initThree() {
         scene.add(w);
         walls.push({ x: wx, z: wz });
 
-        // Қабырғаға сирек ескерту тақталарын ілу
         if ((x + z) % 7 === 0 && x > 0 && x < MAP[0].length - 1 && z > 0 && z < MAP.length - 1) {
           const signMat = new THREE.MeshBasicMaterial({
             map: (x + z) % 14 === 0 ? signTexA : signTexB,
@@ -1001,9 +1208,9 @@ function initThree() {
 
   const monsterGroup = new THREE.Group();
   const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x261418,
-    emissive: 0x38080d,
-    roughness: 0.45
+    color: 0x1c090d,
+    emissive: 0x4a050d,
+    roughness: 0.35
   });
 
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 1.45, 12), darkMat);
@@ -1027,15 +1234,15 @@ function initThree() {
   armR.rotation.z = -0.12;
   monsterGroup.add(armL, armR);
 
-  const eyeGeo = new THREE.SphereGeometry(0.09, 10, 10);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+  const eyeGeo = new THREE.SphereGeometry(0.1, 10, 10);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
   const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
   eyeL.position.set(-0.12, 2.05, 0.32);
   const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
   eyeR.position.set(0.12, 2.05, 0.32);
   monsterGroup.add(eyeL, eyeR);
 
-  monsterLight = new THREE.PointLight(0xff3b3b, 1.4, 7.0, 1.5);
+  monsterLight = new THREE.PointLight(0xff1e1e, 1.8, 8.0, 1.4);
   monsterLight.position.set(0, 1.8, 0.5);
   monsterGroup.add(monsterLight);
 
@@ -1052,6 +1259,8 @@ function initThree() {
     chasing: false,
     walkPhase: 0
   };
+
+  applyDarknessSettings();
 }
 
 function showToast(text) {
@@ -1059,7 +1268,7 @@ function showToast(text) {
   el.textContent = text;
   el.style.opacity = '1';
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 2300);
 }
 
 function checkCollision(nx, nz, radius = 0.75) {
@@ -1094,7 +1303,7 @@ function attractMonsterToSound(sx, sz, radius) {
     monster.targetX = sx;
     monster.targetZ = sz;
     audio.playAlert();
-    showToast('🔊 ДЫБЫС ШЫҚТЫ! ТІРШІЛІК ИЕСІ КЕЛЕ ЖАТЫР!');
+    triggerJumpscareFlash('🔊 ДЫБЫС ШЫҚТЫ! ОЛ СЕНІ ЕСТІДІ!');
   }
 }
 
@@ -1110,18 +1319,18 @@ function setHiding(hideState, lockerObj = null) {
     document.getElementById('btn-flash').classList.remove('active');
     document.getElementById('btn-sprint').classList.remove('active');
     slits.classList.remove('hidden');
-    badge.textContent = 'ШКАФ ІШІНДЕ (ҚАУІПСІЗ)';
+    badge.textContent = 'ШКАФ ІШІНДЕ (ТЫНЫС АЛМА)';
     badge.style.color = '#38bdf8';
     if (monster.chasing) {
       monster.targetX = lockerObj.mesh.position.x;
       monster.targetZ = lockerObj.mesh.position.z;
-      state.lockerInvestigateTimer = 3.2;
+      state.lockerInvestigateTimer = 3.6;
     } else {
       monster.chasing = false;
       state.lockerInvestigateTimer = 0;
     }
     audio.playLockerDoor();
-    showToast('🤫 ТЫНЫШ ОТЫР! ШКАФ ІШІНДЕСІҢ');
+    showToast('🤫 ҚИМЫЛДАМА! ШКАФ ІШІНДЕСІҢ');
   } else {
     state.lockerInvestigateTimer = 0;
     if (state.savedPos.x !== 0 || state.savedPos.z !== 0) {
@@ -1179,7 +1388,7 @@ function finishStory() {
     document.body.classList.add('horror-hud');
     document.getElementById('hud').classList.remove('hidden');
     audio.playAlert();
-    showToast('БАЙҚА! ТІРШІЛІК ИЕСІ АҢДЫП ЖҮР');
+    triggerJumpscareFlash('⚠ ОЛ ҚАРАҢҒЫДА ТҰР...');
   } else if (state.mode === 'escape') {
     finalizeWin();
   }
@@ -1207,7 +1416,7 @@ function startIntroCinema() {
   state.elapsed = 0;
   state.flashOn = true;
   state.flashBlackoutTimer = 0;
-  state.randomEventTimer = 11;
+  state.randomEventTimer = 8.5;
   state.grateCooldown = 0;
   state.crouching = false;
   state.sprinting = false;
@@ -1361,6 +1570,7 @@ function endGame(win) {
   const endScr = document.getElementById('end-screen');
   const title = document.getElementById('end-title');
   const desc = document.getElementById('end-desc');
+  triggerJumpscareFlash();
   audio.playScream();
   title.textContent = 'СІЗ ҚАЗА ТАПТЫҢЫЗ';
   title.style.color = '#ef4444';
@@ -1427,39 +1637,44 @@ function updatePlayer(dt) {
 
   if (state.grateCooldown > 0) state.grateCooldown -= dt;
 
-  // Кездейсоқ хоррор оқиға (шам сөнуі / дыбыс)
+  // Кездейсоқ қорқынышты сәт (шам сөнуі / дыбыс / ескерту)
   if (!state.hiding) {
     state.randomEventTimer -= dt;
     if (state.randomEventTimer <= 0) {
-      state.randomEventTimer = 14 + Math.random() * 10;
+      state.randomEventTimer = Math.max(7, (12 + Math.random() * 8) / state.horrorIntensity);
+      audio.playRandomEvent();
       if (state.flashOn) {
-        state.flashBlackoutTimer = 1.1;
-        audio.playRandomEvent();
-        showToast('⚡ ЖАРЫҚ ҮЗІЛДІ...');
+        state.flashBlackoutTimer = 1.25;
+        triggerJumpscareFlash('⚡ ЖАРЫҚ СӨНДІ... АРТЫҢА ҚАРАМА');
+      } else {
+        triggerJumpscareFlash('👁 ҚАРАҢҒЫДА БІРЕУ ТҰР...');
       }
     }
   }
   if (state.flashBlackoutTimer > 0) state.flashBlackoutTimer -= dt;
 
   const distToMonster = Math.hypot(camera.position.x - monster.mesh.position.x, camera.position.z - monster.mesh.position.z);
-  const nearFlicker = (!state.hiding && distToMonster < 9.5) ? (Math.sin(clock.elapsedTime * 37) > 0.55 ? 0.32 : 1.0) : 1.0;
+  const nearFlicker = (!state.hiding && distToMonster < 10.5) ? (Math.sin(clock.elapsedTime * 43) > 0.45 ? 0.22 : 1.0) : 1.0;
 
   state.battery = 100;
   if (state.flashOn && !state.hiding && state.flashBlackoutTimer <= 0) {
-    flashLight.intensity = 4.5 * nearFlicker;
-    dimGlowLight.intensity = 0.85 * nearFlicker;
+    flashLight.intensity = 4.4 * nearFlicker;
+    dimGlowLight.intensity = 0.68 * nearFlicker;
   } else {
     flashLight.intensity = 0;
-    dimGlowLight.intensity = state.hiding ? 0.25 : 0.65;
+    dimGlowLight.intensity = state.hiding ? 0.2 : 0.42;
   }
   document.getElementById('battery-bar').style.width = '100%';
 
   if (state.keysPressed['KeyQ'] || state.keysPressed['ArrowLeft']) state.yaw += 2.1 * dt;
   if (state.keysPressed['ArrowRight']) state.yaw -= 2.1 * dt;
 
+  const tremor = (!state.hiding && distToMonster < 7.5)
+    ? ((7.5 - distToMonster) / 7.5) * 0.018 * state.horrorIntensity
+    : 0;
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = state.yaw;
-  camera.rotation.x = state.pitch;
+  camera.rotation.y = state.yaw + (tremor > 0 ? Math.sin(clock.elapsedTime * 55) * tremor : 0);
+  camera.rotation.x = state.pitch + (tremor > 0 ? Math.cos(clock.elapsedTime * 48) * tremor : 0);
 
   updateKeyCompass();
 
@@ -1502,14 +1717,13 @@ function updatePlayer(dt) {
     if (!checkCollision(camera.position.x + vx, camera.position.z)) camera.position.x += vx;
     if (!checkCollision(camera.position.x, camera.position.z + vz)) camera.position.z += vz;
 
-    // Темір тор үстінен өту тексерісі
     if (!state.crouching && state.grateCooldown <= 0) {
       for (let g of grates) {
         if (Math.hypot(camera.position.x - g.x, camera.position.z - g.z) < 1.25) {
           state.grateCooldown = 1.6;
           audio.playGrateCreak();
-          showToast('⚙ ТЕМІР ТОР СЫҚЫРЛАДЫ! (ТЫНЫШ ЖҮР)');
-          attractMonsterToSound(g.x, g.z, 13.5);
+          triggerJumpscareFlash('⚙ ТЕМІР ТОР СЫҚЫРЛАДЫ! (ТЫНЫШ ЖҮР)');
+          attractMonsterToSound(g.x, g.z, 14.0);
           break;
         }
       }
@@ -1519,9 +1733,9 @@ function updatePlayer(dt) {
     if (state.stepTimer > 2.3) {
       state.stepTimer = 0;
       if (!state.crouching) {
-        audio.playStep(state.sprinting ? 0.2 : 0.12);
+        audio.playStep(state.sprinting ? 0.22 : 0.12);
         if (state.sprinting) {
-          attractMonsterToSound(camera.position.x, camera.position.z, 10.5);
+          attractMonsterToSound(camera.position.x, camera.position.z, 11.0);
         }
       }
     }
@@ -1550,9 +1764,9 @@ function updateMonster(dt) {
   const mz = monster.mesh.position.z;
   const distToPlayer = Math.hypot(camera.position.x - mx, camera.position.z - mz);
 
-  let detectRange = 7.5;
+  let detectRange = 8.0;
   if (state.flashOn && state.flashBlackoutTimer <= 0) detectRange += 5.5;
-  if (state.sprinting) detectRange += 4.0;
+  if (state.sprinting) detectRange += 4.2;
   if (state.crouching) detectRange -= 3.0;
 
   const wasChasing = monster.chasing;
@@ -1574,7 +1788,7 @@ function updateMonster(dt) {
     monster.targetZ = camera.position.z;
     if (!wasChasing) {
       audio.playAlert();
-      showToast('⚠ ТІРШІЛІК ИЕСІ БАЙҚАДЫ! ШКАФҚА ТЫҒЫЛ!');
+      triggerJumpscareFlash('🚨 ОЛ СЕНІ КӨРДІ! ШКАФҚА ТЫҒЫЛ!');
     }
   } else if (distToPlayer > detectRange + 5) {
     monster.chasing = false;
@@ -1584,36 +1798,36 @@ function updateMonster(dt) {
   if (monster.chasing) {
     threatEl.textContent = `🚨 ҚУҒЫН (${distToPlayer.toFixed(1)}м)`;
     threatEl.style.color = '#f87171';
-    monsterLight.intensity = 2.6;
+    monsterLight.intensity = 2.8;
   } else if (distToPlayer < 12) {
     threatEl.textContent = `⚠ ЖАҚЫН (${distToPlayer.toFixed(1)}м)`;
     threatEl.style.color = '#facc15';
-    monsterLight.intensity = 1.6;
+    monsterLight.intensity = 1.9;
   } else {
     threatEl.textContent = '👁 СЕНСОР: ТЫНЫШ';
     threatEl.style.color = '#9ca3af';
-    monsterLight.intensity = 1.2;
+    monsterLight.intensity = 1.5;
   }
 
-  if (distToPlayer < 13) {
+  if (distToPlayer < 13.5) {
     state.heartTimer += dt;
-    const beatInterval = Math.max(0.45, distToPlayer * 0.11);
+    const beatInterval = Math.max(0.38, distToPlayer * 0.1);
     if (state.heartTimer >= beatInterval) {
       state.heartTimer = 0;
       audio.playHeartbeat();
     }
   }
 
-  const staticIntensity = distToPlayer < 11 ? Math.pow((11 - distToPlayer) / 11, 1.35) : 0;
+  const staticIntensity = distToPlayer < 11.5 ? Math.pow((11.5 - distToPlayer) / 11.5, 1.25) : 0;
   renderStaticNoise(staticIntensity);
   audio.setStaticLevel(staticIntensity);
 
   const vig = document.getElementById('danger-vignette');
-  if (distToPlayer < 12) {
-    const intensity = Math.max(0, (12 - distToPlayer) / 12);
-    vig.style.boxShadow = `inset 0 0 ${60 + intensity * 80}px rgba(180, 180, 190, ${intensity * 0.45}), inset 0 0 ${70 + intensity * 70}px rgba(220, 38, 38, ${intensity * 0.7})`;
+  if (distToPlayer < 12.5) {
+    const intensity = Math.max(0, (12.5 - distToPlayer) / 12.5);
+    vig.style.boxShadow = `inset 0 0 ${70 + intensity * 90}px rgba(180, 20, 20, ${intensity * 0.6}), inset 0 0 ${80 + intensity * 80}px rgba(220, 38, 38, ${intensity * 0.85})`;
   } else {
-    vig.style.boxShadow = 'inset 0 0 90px rgba(220, 38, 38, 0)';
+    vig.style.boxShadow = 'inset 0 0 110px rgba(153, 27, 27, 0.35)';
   }
 
   const distToTarget = Math.hypot(monster.targetX - mx, monster.targetZ - mz);
@@ -1623,7 +1837,7 @@ function updateMonster(dt) {
     monster.targetZ = nextPt.z;
   }
 
-  const mSpeed = monster.chasing ? 4.3 : 2.5;
+  const mSpeed = monster.chasing ? 4.55 : 2.7;
   const angle = Math.atan2(monster.targetX - mx, monster.targetZ - mz);
   monster.mesh.rotation.y = angle;
   const stepX = Math.sin(angle) * mSpeed * dt;
@@ -1644,12 +1858,12 @@ function updateMonster(dt) {
   }
 
   if (moved) {
-    monster.walkPhase += dt * (monster.chasing ? 15 : 8.5);
-    monster.body.rotation.z = Math.sin(monster.walkPhase) * 0.08;
-    monster.head.rotation.z = -Math.sin(monster.walkPhase) * 0.14;
-    monster.armL.rotation.x = -0.35 + Math.sin(monster.walkPhase) * 0.35;
-    monster.armR.rotation.x = -0.35 - Math.sin(monster.walkPhase) * 0.35;
-    monster.mesh.position.y = Math.abs(Math.cos(monster.walkPhase)) * 0.07;
+    monster.walkPhase += dt * (monster.chasing ? 16 : 9);
+    monster.body.rotation.z = Math.sin(monster.walkPhase) * 0.1;
+    monster.head.rotation.z = -Math.sin(monster.walkPhase) * 0.16;
+    monster.armL.rotation.x = -0.35 + Math.sin(monster.walkPhase) * 0.4;
+    monster.armR.rotation.x = -0.35 - Math.sin(monster.walkPhase) * 0.4;
+    monster.mesh.position.y = Math.abs(Math.cos(monster.walkPhase)) * 0.08;
   }
 
   if (!state.hiding && distToPlayer < 1.35) {
@@ -1695,7 +1909,58 @@ function triggerInteract() {
   }
 }
 
+function setupSettingsUI() {
+  const modal = document.getElementById('settings-modal');
+  const volRange = document.getElementById('range-volume');
+  const volVal = document.getElementById('val-volume');
+
+  const openSettings = () => {
+    audio.init();
+    audio.resume();
+    modal.classList.remove('hidden');
+  };
+
+  document.getElementById('open-settings-btn').addEventListener('click', openSettings);
+  document.getElementById('hud-settings-btn').addEventListener('click', openSettings);
+  document.getElementById('btn-close-settings').addEventListener('click', () => {
+    modal.classList.add('hidden');
+  });
+
+  volRange.addEventListener('input', () => {
+    const pct = Number(volRange.value);
+    volVal.textContent = pct + '%';
+    audio.setVolume(pct / 100);
+  });
+
+  document.querySelectorAll('#darkness-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#darkness-group .choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.darknessMode = btn.dataset.val;
+      applyDarknessSettings();
+    });
+  });
+
+  document.querySelectorAll('#sens-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#sens-group .choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.lookSensitivity = Number(btn.dataset.val);
+    });
+  });
+
+  document.querySelectorAll('#horror-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#horror-group .choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.horrorIntensity = Number(btn.dataset.val);
+    });
+  });
+}
+
 function setupControls() {
+  setupSettingsUI();
+
   const joyZone = document.getElementById('joystick-zone');
   const joyKnob = document.getElementById('joystick-knob');
   let joyTouchId = null;
@@ -1765,8 +2030,8 @@ function setupControls() {
         const dy = t.clientY - lastY;
         lastX = t.clientX;
         lastY = t.clientY;
-        state.yaw -= dx * 0.0045;
-        state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - dy * 0.0045));
+        state.yaw -= dx * state.lookSensitivity;
+        state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - dy * state.lookSensitivity));
       }
     }
   }, { passive: true });
@@ -1779,7 +2044,6 @@ function setupControls() {
   canvas.addEventListener('touchend', endLook);
   canvas.addEventListener('touchcancel', endLook);
 
-  // Тышқанмен қарау (ДК үшін)
   let mouseDragging = false;
   let mLastX = 0, mLastY = 0;
   canvas.addEventListener('mousedown', e => {
@@ -1793,8 +2057,8 @@ function setupControls() {
     const dy = e.clientY - mLastY;
     mLastX = e.clientX;
     mLastY = e.clientY;
-    state.yaw -= dx * 0.004;
-    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - dy * 0.004));
+    state.yaw -= dx * state.lookSensitivity;
+    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - dy * state.lookSensitivity));
   });
   window.addEventListener('mouseup', () => { mouseDragging = false; });
 
