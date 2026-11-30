@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="google-site-verification" content="UkgQzkoQ-TT81T5SEm4ne0-LxACB6mJGSg4w5UCoQA8" />
+<meta name="description" content="БЕЗДНА: ПОБЕГ 3D — қараңғы бункерден қашу хоррор ойыны. 3 кілт тауып, монстрдан шкафтарға тығылып аман қал.">
 <title>БЕЗДНА: ПОБЕГ 3D</title>
 <style>
   * {
@@ -778,10 +780,10 @@ function createWallTexture() {
 // Шкафты ең жақын қабырғаға тақап орналастыру көмекшісі
 function getWallAdjacentPose(cellX, cellZ, wx, wz) {
   const dirs = [
-    { dx: 0, dz: -1, rotY: 0 },          // солтүстік қабырға (z - 1)
-    { dx: 0, dz: 1,  rotY: Math.PI },    // оңтүстік қабырға (z + 1)
-    { dx: -1, dz: 0, rotY: Math.PI / 2 }, // батыс қабырға (x - 1)
-    { dx: 1, dz: 0,  rotY: -Math.PI / 2 } // шығыс қабырға (x + 1)
+    { dx: 0, dz: -1, rotY: 0 },
+    { dx: 0, dz: 1,  rotY: Math.PI },
+    { dx: -1, dz: 0, rotY: Math.PI / 2 },
+    { dx: 1, dz: 0,  rotY: -Math.PI / 2 }
   ];
   const wallOffset = CELL / 2 - 0.52;
   for (const d of dirs) {
