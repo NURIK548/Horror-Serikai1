@@ -638,9 +638,23 @@ const audio = {
   playAlert() { this.playTone(210, 'sawtooth', 0.38, 0.28); },
   playScream() {
     if (!this.ctx || this.muted) return;
-    for (let i = 0; i < 5; i++) {
-      this.playTone(120 + i * 95, 'sawtooth', 0.95, 0.38);
-    }
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(240, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(72, this.ctx.currentTime + 0.85);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(520, this.ctx.currentTime);
+    filter.Q.value = 3.2;
+    gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.32, this.ctx.currentTime + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.9);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.92);
   }
 };
 
@@ -688,6 +702,7 @@ const state = {
   crouching: false,
   sprinting: false,
   hiding: false,
+  lockerInvestigateTimer: 0,
   savedPos: { x: 0, z: 0 },
   yaw: 0,
   pitch: 0,
@@ -760,6 +775,29 @@ function createWallTexture() {
   return tex;
 }
 
+// Шкафты ең жақын қабырғаға тақап орналастыру көмекшісі
+function getWallAdjacentPose(cellX, cellZ, wx, wz) {
+  const dirs = [
+    { dx: 0, dz: -1, rotY: 0 },          // солтүстік қабырға (z - 1)
+    { dx: 0, dz: 1,  rotY: Math.PI },    // оңтүстік қабырға (z + 1)
+    { dx: -1, dz: 0, rotY: Math.PI / 2 }, // батыс қабырға (x - 1)
+    { dx: 1, dz: 0,  rotY: -Math.PI / 2 } // шығыс қабырға (x + 1)
+  ];
+  const wallOffset = CELL / 2 - 0.52;
+  for (const d of dirs) {
+    const nz = cellZ + d.dz;
+    const nx = cellX + d.dx;
+    if (MAP[nz] && MAP[nz][nx] === 1) {
+      return {
+        x: wx + d.dx * wallOffset,
+        z: wz + d.dz * wallOffset,
+        rotY: d.rotY
+      };
+    }
+  }
+  return { x: wx, z: wz - wallOffset, rotY: 0 };
+}
+
 function initThree() {
   const canvas = document.getElementById('game-canvas');
   scene = new THREE.Scene();
@@ -801,7 +839,7 @@ function initThree() {
   const boxGeo = new THREE.BoxGeometry(CELL, 3.6, CELL);
   const keyGeo = new THREE.TorusGeometry(0.25, 0.07, 8, 16);
   const batGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 12);
-  const lockerGeo = new THREE.BoxGeometry(0.85, 2.3, 0.85);
+  const lockerGeo = new THREE.BoxGeometry(0.78, 2.3, 0.72);
   const lockerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 });
   const lockerBeaconMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
 
@@ -835,15 +873,17 @@ function initThree() {
         scene.add(exitDoor);
         items.push({ mesh: exitDoor, type: 'exit', x: wx, z: wz, collected: false });
       } else if (cell === 5) {
+        const pose = getWallAdjacentPose(x, z, wx, wz);
         const locker = new THREE.Group();
         const body = new THREE.Mesh(lockerGeo, lockerMat);
         body.position.y = 1.15;
-        const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.9), lockerBeaconMat);
+        const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.76), lockerBeaconMat);
         lightStrip.position.y = 2.05;
         locker.add(body, lightStrip);
-        locker.position.set(wx, 0, wz);
+        locker.position.set(pose.x, 0, pose.z);
+        locker.rotation.y = pose.rotY;
         scene.add(locker);
-        items.push({ mesh: locker, type: 'locker', x: wx, z: wz, collected: false });
+        items.push({ mesh: locker, type: 'locker', x: pose.x, z: pose.z, collected: false });
       }
     }
   }
@@ -921,13 +961,27 @@ function checkCollision(nx, nz, radius = 0.75) {
   return false;
 }
 
+function pickValidMonsterTarget(fromX, fromZ, maxCellRadius = 5) {
+  const cx = Math.floor((fromX + CELL / 2) / CELL);
+  const cz = Math.floor((fromZ + CELL / 2) / CELL);
+  for (let tries = 0; tries < 36; tries++) {
+    const rx = Math.max(1, Math.min(MAP[0].length - 2, cx + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
+    const rz = Math.max(1, Math.min(MAP.length - 2, cz + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
+    const cell = MAP[rz][rx];
+    if (cell === 0 || cell === 2 || cell === 3 || cell === 5) {
+      return { x: rx * CELL, z: rz * CELL };
+    }
+  }
+  return { x: 1 * CELL, z: 1 * CELL };
+}
+
 function setHiding(hideState, lockerObj = null) {
   state.hiding = hideState;
   const slits = document.getElementById('locker-slits');
   const badge = document.getElementById('hide-badge');
   if (hideState && lockerObj) {
     state.savedPos = { x: camera.position.x, z: camera.position.z };
-    camera.position.set(lockerObj.x, 1.55, lockerObj.z);
+    camera.position.set(lockerObj.mesh.position.x, 1.55, lockerObj.mesh.position.z);
     state.flashOn = false;
     state.sprinting = false;
     document.getElementById('btn-flash').classList.remove('active');
@@ -935,10 +989,18 @@ function setHiding(hideState, lockerObj = null) {
     slits.classList.remove('hidden');
     badge.textContent = 'ШКАФ ІШІНДЕ (ҚАУІПСІЗ)';
     badge.style.color = '#38bdf8';
-    monster.chasing = false;
+    if (monster.chasing) {
+      monster.targetX = lockerObj.mesh.position.x;
+      monster.targetZ = lockerObj.mesh.position.z;
+      state.lockerInvestigateTimer = 3.2;
+    } else {
+      monster.chasing = false;
+      state.lockerInvestigateTimer = 0;
+    }
     audio.playLockerDoor();
     showToast('🤫 ТЫНЫШ ОТЫР! ШКАФ ІШІНДЕСІҢ');
   } else {
+    state.lockerInvestigateTimer = 0;
     if (state.savedPos.x !== 0 || state.savedPos.z !== 0) {
       camera.position.set(state.savedPos.x, 1.7, state.savedPos.z);
     }
@@ -1024,6 +1086,7 @@ function startIntroCinema() {
   state.crouching = false;
   state.sprinting = false;
   state.hiding = false;
+  state.lockerInvestigateTimer = 0;
   state.yaw = 0;
   state.pitch = 0;
   state.mode = 'intro';
@@ -1036,10 +1099,9 @@ function startIntroCinema() {
 
   camera.position.set(1 * CELL, 1.7, 1 * CELL);
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = Math.PI; // 1-дәліз бойына қарайды
+  camera.rotation.y = Math.PI;
   camera.rotation.x = 0;
 
-  // Прологта монстр дәліздің арғы басында көрінеді
   monster.mesh.position.set(1 * CELL, 0, 5 * CELL);
   monster.mesh.rotation.y = 0;
   monster.chasing = false;
@@ -1067,35 +1129,6 @@ function startIntroCinema() {
   showStoryLine();
 }
 
-function updateIntroCinema(dt) {
-  updateTypewriter(dt);
-  const t = clock.elapsedTime;
-  const flicker = Math.sin(t * 29) > 0.82 ? 0.4 : 4.8;
-  flashLight.intensity = flicker;
-
-  // 1-көріністе монстр дәліз түкпірінде тұрып, кейін қараңғыға бұрылып кетеді
-  if (state.storyIndex === 0) {
-    monster.mesh.position.set(1 * CELL, 0, 4.6 * CELL);
-    monster.mesh.rotation.y = 0;
-  } else {
-    monster.mesh.position.x = 1 * CELL + Math.min(2.5, (state.storyIndex - 0.5) * 1.8);
-    monster.mesh.rotation.y = Math.PI / 2;
-  }
-
-  camera.position.z = 1 * CELL + Math.sin(t * 0.7) * 0.5;
-  camera.position.y = 1.7 + Math.sin(t * 4.5) * 0.04;
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = Math.PI + Math.sin(t * 0.9) * 0.16;
-
-  renderStaticNoise(0.16);
-  audio.setStaticLevel(0.16);
-
-  state.storyTimer += dt;
-  if (state.storyTimer > 4.6) {
-    nextStoryLine();
-  }
-}
-
 function startEscapeSequence() {
   state.mode = 'escape';
   state.escapeTime = 0;
@@ -1107,7 +1140,8 @@ function startEscapeSequence() {
   dimGlowLight.intensity = 1.2;
 
   exitDoor.position.y = 4.9;
-  monster.mesh.position.set(camera.position.x, 0, camera.position.z - 5.5);
+  camera.position.set(13 * CELL, 1.7, 13.4 * CELL);
+  monster.mesh.position.set(13 * CELL, 0, 11.4 * CELL);
   monster.chasing = true;
 
   document.body.classList.remove('horror-hud');
@@ -1120,22 +1154,45 @@ function updateEscapeCinema(dt) {
   state.escapeTime += dt;
   updateTypewriter(dt);
 
-  camera.position.z += dt * 4.8;
-  camera.position.y = 1.7 + Math.sin(state.escapeTime * 16) * 0.1;
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = Math.sin(state.escapeTime * 4.2) * 0.1;
-  camera.rotation.x = 0.04;
+  const exitTargetX = 13 * CELL;
+  const exitTargetZ = 16.5 * CELL;
+  const dx = exitTargetX - camera.position.x;
+  const dz = exitTargetZ - camera.position.z;
+  const dist = Math.hypot(dx, dz);
 
-  monster.mesh.position.z = camera.position.z - Math.max(2.0, 5.8 - state.escapeTime * 0.95);
-  monster.mesh.position.x = camera.position.x + Math.sin(state.escapeTime * 5) * 0.4;
+  if (dist > 0.25) {
+    const step = Math.min(dist, dt * 4.5);
+    const nextX = camera.position.x + (dx / dist) * step;
+    const nextZ = camera.position.z + (dz / dist) * step;
+    if (!checkCollision(nextX, camera.position.z, 0.55)) camera.position.x = nextX;
+    if (!checkCollision(camera.position.x, nextZ, 0.55)) camera.position.z = nextZ;
+  }
+
+  camera.position.y = 1.7 + Math.sin(state.escapeTime * 16) * 0.08;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = Math.sin(state.escapeTime * 3.5) * 0.08;
+  camera.rotation.x = 0.03;
+
+  const followDist = Math.max(2.2, 5.2 - state.escapeTime * 0.65);
+  const mTargetZ = Math.min(camera.position.z - followDist, exitTargetZ - 1.2);
+  const mDx = camera.position.x - monster.mesh.position.x;
+  const mDz = mTargetZ - monster.mesh.position.z;
+  const mDist = Math.hypot(mDx, mDz);
+  if (mDist > 0.1) {
+    const mStep = Math.min(mDist, dt * 4.8);
+    const mNextX = monster.mesh.position.x + (mDx / mDist) * mStep;
+    const mNextZ = monster.mesh.position.z + (mDz / mDist) * mStep;
+    if (!checkCollision(mNextX, monster.mesh.position.z, 0.5)) monster.mesh.position.x = mNextX;
+    if (!checkCollision(monster.mesh.position.x, mNextZ, 0.5)) monster.mesh.position.z = mNextZ;
+  }
   monster.mesh.rotation.y = 0;
-  monster.walkPhase += dt * 17;
+  monster.walkPhase += dt * 16;
   monster.armL.rotation.x = -0.5 + Math.sin(monster.walkPhase) * 0.45;
   monster.armR.rotation.x = -0.5 - Math.sin(monster.walkPhase) * 0.45;
-  monster.mesh.position.y = Math.abs(Math.cos(monster.walkPhase)) * 0.09;
+  monster.mesh.position.y = Math.abs(Math.cos(monster.walkPhase)) * 0.08;
 
-  renderStaticNoise(0.28);
-  audio.setStaticLevel(0.28);
+  renderStaticNoise(0.24);
+  audio.setStaticLevel(0.24);
 
   state.storyTimer += dt;
   if (state.storyTimer > 3.8) {
@@ -1318,8 +1375,17 @@ function updateMonster(dt) {
 
   const wasChasing = monster.chasing;
   if (state.hiding) {
-    // Егер шкафқа кірсе, монстр ізді жоғалтады
-    monster.chasing = false;
+    if (state.lockerInvestigateTimer > 0) {
+      state.lockerInvestigateTimer -= dt;
+      if (state.lockerInvestigateTimer <= 0) {
+        monster.chasing = false;
+        const nextPt = pickValidMonsterTarget(mx, mz, 5);
+        monster.targetX = nextPt.x;
+        monster.targetZ = nextPt.z;
+      }
+    } else {
+      monster.chasing = false;
+    }
   } else if (distToPlayer < detectRange) {
     monster.chasing = true;
     monster.targetX = camera.position.x;
@@ -1347,7 +1413,6 @@ function updateMonster(dt) {
     monsterLight.intensity = 1.2;
   }
 
-  // Жүрек соғысы монстр жақындағанда жиілейді
   if (distToPlayer < 13) {
     state.heartTimer += dt;
     const beatInterval = Math.max(0.45, distToPlayer * 0.11);
@@ -1371,17 +1436,9 @@ function updateMonster(dt) {
 
   const distToTarget = Math.hypot(monster.targetX - mx, monster.targetZ - mz);
   if (!monster.chasing && distToTarget < 1.2) {
-    const px = Math.floor(camera.position.x / CELL);
-    const pz = Math.floor(camera.position.z / CELL);
-    for (let tries = 0; tries < 25; tries++) {
-      const rx = Math.max(1, Math.min(MAP.length - 2, px + Math.floor((Math.random() - 0.5) * 9)));
-      const rz = Math.max(1, Math.min(MAP.length - 2, pz + Math.floor((Math.random() - 0.5) * 9)));
-      if (MAP[rz][rx] !== 1) {
-        monster.targetX = rx * CELL;
-        monster.targetZ = rz * CELL;
-        break;
-      }
-    }
+    const nextPt = pickValidMonsterTarget(camera.position.x, camera.position.z, 5);
+    monster.targetX = nextPt.x;
+    monster.targetZ = nextPt.z;
   }
 
   const mSpeed = monster.chasing ? 4.3 : 2.5;
@@ -1391,11 +1448,18 @@ function updateMonster(dt) {
   const stepZ = Math.cos(angle) * mSpeed * dt;
 
   let moved = false;
+  let hitWall = false;
   if (!checkCollision(mx + stepX, mz, 0.55)) { monster.mesh.position.x += stepX; moved = true; }
-  else monster.targetX = mx + (Math.random() - 0.5) * 8;
+  else hitWall = true;
 
   if (!checkCollision(mx, mz + stepZ, 0.55)) { monster.mesh.position.z += stepZ; moved = true; }
-  else monster.targetZ = mz + (Math.random() - 0.5) * 8;
+  else hitWall = true;
+
+  if (hitWall && !monster.chasing) {
+    const fallbackPt = pickValidMonsterTarget(mx, mz, 4);
+    monster.targetX = fallbackPt.x;
+    monster.targetZ = fallbackPt.z;
+  }
 
   if (moved) {
     monster.walkPhase += dt * (monster.chasing ? 15 : 8.5);
@@ -1535,8 +1599,17 @@ function setupControls() {
 
   const bindBtn = (id, fn) => {
     const el = document.getElementById(id);
-    el.addEventListener('touchstart', e => { e.preventDefault(); fn(el); }, { passive: false });
-    el.addEventListener('click', () => fn(el));
+    let touchHandled = false;
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      touchHandled = true;
+      fn(el);
+      setTimeout(() => { touchHandled = false; }, 350);
+    }, { passive: false });
+    el.addEventListener('click', () => {
+      if (touchHandled) return;
+      fn(el);
+    });
   };
 
   bindBtn('btn-flash', el => {
