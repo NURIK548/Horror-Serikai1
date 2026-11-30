@@ -8,11 +8,12 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#e8e0d0;touch-action:none}
-  canvas{display:block;position:fixed;inset:0}
+  canvas{display:block;position:fixed;inset:0;transition:filter .3s}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,transparent 30%,rgba(120,0,0,.75) 100%)}
   #blood-overlay{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .15s;background:radial-gradient(ellipse at center,rgba(180,0,0,.35) 0%,rgba(90,0,0,.85) 100%)}
   #blood-overlay.show{opacity:1}
   #sanity-overlay{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,transparent 20%,rgba(30,0,0,.6) 100%)}
+  #flashlight-flash{position:fixed;inset:0;pointer-events:none;z-index:7;background:rgba(0,0,0,.9);opacity:0;transition:opacity .08s}
   #hud{position:fixed;top:0;left:0;width:100%;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;font-size:15px;text-shadow:0 0 8px #000,0 0 3px #000;font-weight:600}
   #hud-left{display:flex;flex-direction:column;gap:6px}
   #keys-hud{color:#ffd84d;letter-spacing:1px;font-size:16px}
@@ -61,6 +62,7 @@
 <div id="sanity-overlay"></div>
 <div id="vignette"></div>
 <div id="blood-overlay"></div>
+<div id="flashlight-flash"></div>
 <div id="crosshair"></div>
 
 <div id="hud">
@@ -98,31 +100,20 @@
   </div>
 </div>
 
-<!-- Three.js кітапханасын қауіпсіз жүктеу (Fallback бар) -->
 <script>
 (function(){
   function loadScript(src, onload, onerror) {
     var s = document.createElement('script');
-    s.src = src;
-    s.onload = onload;
-    s.onerror = onerror;
+    s.src = src; s.onload = onload; s.onerror = onerror;
     document.head.appendChild(s);
   }
-
-  // 1-ші CDN: jsdelivr (сенімді)
   loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', function() {
     window.startGrannyGame();
   }, function() {
-    // 2-ші CDN: unpkg (қосымша)
     loadScript('https://unpkg.com/three@0.128.0/build/three.min.js', function() {
       window.startGrannyGame();
     }, function() {
-      // Екеуі де істемеді — хабарлама шығару
-      document.getElementById('overlay').innerHTML = 
-        '<div class="screen">' +
-          '<div class="s-title" style="color:#e04a4a;font-size:32px;">ҚАТЕ</div>' +
-          '<div class="s-text">3D кітапханасы жүктелмеді.<br><br>Интернет байланысын тексеріңіз немесе VPN қосып көріңіз.</div>' +
-        '</div>';
+      document.getElementById('overlay').innerHTML = '<div class="screen"><div class="s-title" style="color:#e04a4a;font-size:32px;">ҚАТЕ</div><div class="s-text">3D кітапханасы жүктелмеді.<br>Интернет байланысын тексеріңіз.</div></div>';
     });
   });
 })();
@@ -130,15 +121,10 @@
 window.startGrannyGame = function() {
   'use strict';
 
-  // === WebGL тексеру ===
   var testCanvas = document.createElement('canvas');
   var gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
   if (!gl) {
-    document.getElementById('overlay').innerHTML = 
-      '<div class="screen">' +
-        '<div class="s-title" style="color:#e04a4a;font-size:28px;">3D ҚОЛДАМАЙДЫ</div>' +
-        '<div class="s-text">Сіздің браузеріңіз 3D ойындарды қолдамайды.<br><br>Chrome немесе Safari-дің соңғы нұсқасын орнатыңыз.</div>' +
-      '</div>';
+    document.getElementById('overlay').innerHTML = '<div class="screen"><div class="s-title" style="color:#e04a4a;font-size:28px;">3D ҚОЛДАМАЙДЫ</div><div class="s-text">Браузеріңіз 3D қолдамайды.<br>Chrome/Safari жаңартыңыз.</div></div>';
     return;
   }
 
@@ -170,13 +156,12 @@ window.startGrannyGame = function() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
   });
 
-  // === ТЕКСТУРАЛАР ===
+  // ===== ТЕКСТУРАЛАР =====
   function makeTexture(baseColor, variance, size, stains, repeat){
     const cv = document.createElement('canvas');
     cv.width = cv.height = size;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = baseColor;
-    ctx.fillRect(0,0,size,size);
+    ctx.fillStyle = baseColor; ctx.fillRect(0,0,size,size);
     const img = ctx.getImageData(0,0,size,size);
     const d = img.data;
     for (let i=0;i<d.length;i+=4){
@@ -189,11 +174,9 @@ window.startGrannyGame = function() {
     for (let k=0;k<(stains||0);k++){
       const x=Math.random()*size, y=Math.random()*size, r=Math.random()*size*0.12+4;
       const g=ctx.createRadialGradient(x,y,0,x,y,r);
-      const dark = Math.random() < 0.7;
-      g.addColorStop(0, dark ? 'rgba(0,0,0,0.5)' : 'rgba(80,0,0,0.5)');
+      g.addColorStop(0, Math.random()<0.7?'rgba(0,0,0,0.5)':'rgba(80,0,0,0.5)');
       g.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=g;
-      ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
     }
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -207,18 +190,16 @@ window.startGrannyGame = function() {
   const woodTex  = makeTexture('#2e1e10', 34, 128, 20, [1,1]);
   const bloodTex = makeTexture('#3a0a0a', 30, 128, 18, [1,1]);
 
-  const wallMat  = new THREE.MeshStandardMaterial({map:wallTex, roughness:0.92, metalness:0.02});
-  const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.88, metalness:0.02});
+  const wallMat  = new THREE.MeshStandardMaterial({map:wallTex, roughness:0.92});
+  const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.88});
   const ceilMat  = new THREE.MeshStandardMaterial({map:ceilTex, roughness:0.95});
-  const woodMat  = new THREE.MeshStandardMaterial({map:woodTex, roughness:0.75, metalness:0.05});
+  const woodMat  = new THREE.MeshStandardMaterial({map:woodTex, roughness:0.75});
   const darkMat  = new THREE.MeshStandardMaterial({color:0x1a1410, roughness:0.95});
-  const bloodMat = new THREE.MeshStandardMaterial({map:bloodTex, roughness:0.85, metalness:0.05});
+  const bloodMat = new THREE.MeshStandardMaterial({map:bloodTex, roughness:0.85});
   const whiteMat = new THREE.MeshStandardMaterial({color:0xf0ede8, roughness:0.85});
   const redMat   = new THREE.MeshStandardMaterial({color:0xa81818, roughness:0.6, metalness:0.1});
-  const greenMat = new THREE.MeshStandardMaterial({color:0x0e3a1a, roughness:0.85});
-  const goldMat  = new THREE.MeshStandardMaterial({color:0xd4a020, roughness:0.3, metalness:0.7, emissive:0x402000, emissiveIntensity:0.4});
 
-  // === ЖАРЫҚ ===
+  // ===== ЖАРЫҚ =====
   scene.add(new THREE.AmbientLight(0x141c2e, 1.5));
 
   const moonLight = new THREE.DirectionalLight(0x334a6a, 0.42);
@@ -226,12 +207,9 @@ window.startGrannyGame = function() {
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.width = isMobile ? 512 : 1024;
   moonLight.shadow.mapSize.height = isMobile ? 512 : 1024;
-  moonLight.shadow.camera.left = -14;
-  moonLight.shadow.camera.right = 14;
-  moonLight.shadow.camera.top = 14;
-  moonLight.shadow.camera.bottom = -14;
-  moonLight.shadow.camera.near = 1;
-  moonLight.shadow.camera.far = 40;
+  moonLight.shadow.camera.left = -14; moonLight.shadow.camera.right = 14;
+  moonLight.shadow.camera.top = 14; moonLight.shadow.camera.bottom = -14;
+  moonLight.shadow.camera.near = 1; moonLight.shadow.camera.far = 40;
   moonLight.shadow.bias = -0.0008;
   scene.add(moonLight);
 
@@ -239,10 +217,8 @@ window.startGrannyGame = function() {
   flashlight.position.set(0.25, -0.12, 0.1);
   flashlight.castShadow = !isMobile;
   if (flashlight.castShadow){
-    flashlight.shadow.mapSize.width = 512;
-    flashlight.shadow.mapSize.height = 512;
-    flashlight.shadow.camera.near = 0.1;
-    flashlight.shadow.camera.far = 20;
+    flashlight.shadow.mapSize.width = 512; flashlight.shadow.mapSize.height = 512;
+    flashlight.shadow.camera.near = 0.1; flashlight.shadow.camera.far = 20;
     flashlight.shadow.bias = -0.001;
   }
   camera.add(flashlight);
@@ -258,11 +234,10 @@ window.startGrannyGame = function() {
     l.userData.baseIntensity = 0.38;
     l.userData.flickerSpeed = 3 + Math.random()*4;
     l.userData.flickerPhase = Math.random()*10;
-    scene.add(l);
-    flickerLights.push(l);
+    scene.add(l); flickerLights.push(l);
   });
 
-  // === ҮЙ ===
+  // ===== ҮЙ =====
   const WALL_T = 0.28, WALL_H = 3.0;
   const wallBoxes = [];
   const wardrobes = [];
@@ -272,18 +247,13 @@ window.startGrannyGame = function() {
     const dx = x2-x1, dz = z2-z1;
     const len = Math.hypot(dx,dz);
     if (len < 0.02) return;
-    const geo = new THREE.BoxGeometry(len, h, WALL_T);
-    const mesh = new THREE.Mesh(geo, wallMat);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, WALL_T), wallMat);
     mesh.position.set((x1+x2)/2, h/2, (z1+z2)/2);
     mesh.rotation.y = -Math.atan2(dz, dx);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = true; mesh.receiveShadow = true;
     scene.add(mesh);
-    if (Math.abs(dz) < 0.01){
-      wallBoxes.push({minX:Math.min(x1,x2), maxX:Math.max(x1,x2), minZ:z1-WALL_T/2, maxZ:z1+WALL_T/2});
-    } else if (Math.abs(dx) < 0.01){
-      wallBoxes.push({minX:x1-WALL_T/2, maxX:x1+WALL_T/2, minZ:Math.min(z1,z2), maxZ:Math.max(z1,z2)});
-    }
+    if (Math.abs(dz) < 0.01) wallBoxes.push({minX:Math.min(x1,x2), maxX:Math.max(x1,x2), minZ:z1-WALL_T/2, maxZ:z1+WALL_T/2});
+    else if (Math.abs(dx) < 0.01) wallBoxes.push({minX:x1-WALL_T/2, maxX:x1+WALL_T/2, minZ:Math.min(z1,z2), maxZ:Math.max(z1,z2)});
   }
   function addCollider(minX, maxX, minZ, maxZ){ wallBoxes.push({minX, maxX, minZ, maxZ}); }
 
@@ -294,29 +264,20 @@ window.startGrannyGame = function() {
   ceil.rotation.x = Math.PI/2; ceil.position.y = WALL_H;
   scene.add(ceil);
 
-  addWall(-10,-10, 10,-10);
-  addWall(-10,-10,-10, 10);
-  addWall( 10,-10, 10, 10);
-  addWall(-10, 10,  7, 10);
-  addWall(  9, 10, 10, 10);
-
+  addWall(-10,-10, 10,-10); addWall(-10,-10,-10, 10); addWall(10,-10, 10, 10);
+  addWall(-10, 10, 7, 10); addWall(9, 10, 10, 10);
   addWall(-10,-3, -8,-3); addWall(-6,-3, 4,-3); addWall(6,-3, 10,-3);
   addWall(-10, 3, -8, 3); addWall(-6, 3, 4, 3); addWall(6, 3, 10, 3);
-  addWall(0,-10, 0,-3);
-  addWall(0, 3, 0, 10);
+  addWall(0,-10, 0,-3); addWall(0, 3, 0, 10);
 
   const doorMat = new THREE.MeshStandardMaterial({color:0x2e1e10, roughness:0.7, emissive:0x000000, emissiveIntensity:0});
   const door = new THREE.Mesh(new THREE.BoxGeometry(2, WALL_H, 0.26), doorMat);
-  door.position.set(8, WALL_H/2, 10);
-  door.castShadow = true;
-  scene.add(door);
-  addCollider(7, 9, 9.87, 10.13);
+  door.position.set(8, WALL_H/2, 10); door.castShadow = true;
+  scene.add(door); addCollider(7, 9, 9.87, 10.13);
 
-  // Жиһаз
   function addBox(x, y, z, w, h, d, mat, collide){
     const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
-    m.position.set(x,y,z);
-    m.castShadow = true; m.receiveShadow = true;
+    m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true;
     scene.add(m);
     if (collide) addCollider(x-w/2, x+w/2, z-d/2, z+d/2);
     return m;
@@ -329,7 +290,6 @@ window.startGrannyGame = function() {
   wardrobes.push({x:-9.2, z:-5, y:1.1, mesh:wardrobeTL});
 
   addBox(6.5, 0.75, -7, 2.4, 0.12, 1.4, woodMat, true);
-  [[-1,1],[-1,-1],[1,1],[1,-1]].forEach(([dx,dz])=>addBox(6.5+dx*1.05, 0.35, -7+dz*0.55, 0.15, 0.7, 0.15, darkMat, false));
   addBox(5.2, 0.5, -5.5, 0.6, 0.1, 0.6, woodMat, true);
   addBox(7.8, 0.5, -5.5, 0.6, 0.1, 0.6, woodMat, true);
   addBox(9.2, 0.45, -7, 1.2, 0.9, 3.0, woodMat, true);
@@ -342,8 +302,6 @@ window.startGrannyGame = function() {
 
   addBox(8.5, 1.1, 6.5, 1.4, 2.2, 2.5, woodMat, true);
   addBox(5.5, 0.5, 8.5, 1.2, 1.0, 1.2, woodMat, true);
-  addBox(3.5, 0.4, 9, 0.8, 0.8, 0.8, woodMat, true);
-
   addBox(-9, 0.55, 0, 1.0, 1.1, 0.5, woodMat, true);
   addBox(9, 0.55, -1, 1.0, 1.1, 0.5, woodMat, true);
 
@@ -351,40 +309,26 @@ window.startGrannyGame = function() {
   rug.rotation.x = -Math.PI/2; rug.position.set(0, 0.01, 0); rug.receiveShadow = true;
   scene.add(rug);
 
-  // === ЖАҢА ЖЫЛ БЕЗЕНДІРУЛЕРІ ===
+  // ===== ШЫРША =====
   const treeGroup = new THREE.Group();
   const treePos = {x:-6, z:9};
   for (let i=0;i<4;i++){
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 - i*0.22, 0.95, 10), new THREE.MeshStandardMaterial({color:0x0a2812, roughness:0.88, metalness:0.05}));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 - i*0.22, 0.95, 10), new THREE.MeshStandardMaterial({color:0x0a2812, roughness:0.88}));
     cone.position.y = 1.0 + i*0.62; cone.castShadow = true; treeGroup.add(cone);
   }
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.7, 8), darkMat);
   trunk.position.y = 0.35; treeGroup.add(trunk);
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.20), new THREE.MeshStandardMaterial({color:0xffcc00, emissive:0xffaa00, emissiveIntensity:2.2, metalness:0.5, roughness:0.3}));
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.20), new THREE.MeshStandardMaterial({color:0xffcc00, emissive:0xffaa00, emissiveIntensity:2.2}));
   star.position.y = 3.35; treeGroup.add(star);
   const starLight = new THREE.PointLight(0xffcc00, 0.8, 4, 2);
   starLight.position.y = 3.35; treeGroup.add(starLight);
 
   const treeLightColors = [0xff2222, 0x22ff44, 0x2244ff, 0xffaa00, 0xff22aa];
-  const treeOrnamentColors = [0xa81818, 0xd4a020, 0x1a6a30, 0x8a1a8a, 0xd0d0d0];
   for (let i=0;i<24;i++){
-    const a = (i/24) * Math.PI * 4;
-    const h = (i/24) * 3.0;
-    const r = 0.9 - h*0.24;
-    const c = treeLightColors[i%treeLightColors.length];
-    const light = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({color:c}));
+    const a = (i/24) * Math.PI * 4, h = (i/24) * 3.0, r = 0.9 - h*0.24;
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({color:treeLightColors[i%5]}));
     light.position.set(Math.cos(a)*r, 1.1 + h, Math.sin(a)*r);
-    treeGroup.add(light);
-    light.userData.phase = i * 0.5;
-  }
-  for (let i=0;i<14;i++){
-    const a = Math.random() * Math.PI * 2;
-    const h = 0.9 + Math.random() * 2.3;
-    const r = (0.9 - (h-0.9)*0.24) * (0.7 + Math.random()*0.3);
-    const c = treeOrnamentColors[Math.floor(Math.random()*treeOrnamentColors.length)];
-    const orn = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshStandardMaterial({color:c, metalness:0.7, roughness:0.25, emissive:c, emissiveIntensity:0.15}));
-    orn.position.set(Math.cos(a)*r, h, Math.sin(a)*r);
-    treeGroup.add(orn);
+    treeGroup.add(light); light.userData.phase = i * 0.5;
   }
   const treeL1 = new THREE.PointLight(0xff4444, 0.6, 3.5, 2); treeL1.position.set(0.6, 2.0, 0.3); treeGroup.add(treeL1);
   const treeL2 = new THREE.PointLight(0xffcc22, 0.6, 3.5, 2); treeL2.position.set(-0.6, 1.5, -0.3); treeGroup.add(treeL2);
@@ -392,18 +336,7 @@ window.startGrannyGame = function() {
   scene.add(treeGroup);
   addCollider(treePos.x-1.0, treePos.x+1.0, treePos.z-1.0, treePos.z+1.0);
 
-  function makePresent(x, z, w, h, d, color){
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({color, roughness:0.65, metalness:0.1}));
-    box.position.set(x, h/2, z); box.castShadow = true; scene.add(box);
-    const ribbonMat = new THREE.MeshStandardMaterial({color:0xd4a020, metalness:0.6, roughness:0.3, emissive:0x302000, emissiveIntensity:0.3});
-    const r1 = new THREE.Mesh(new THREE.BoxGeometry(w+0.01, h+0.01, 0.06), ribbonMat); r1.position.set(x, h/2, z); scene.add(r1);
-    const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, h+0.01, d+0.01), ribbonMat); r2.position.set(x, h/2, z); scene.add(r2);
-  }
-  makePresent(-7.2, 8.2, 0.55, 0.5, 0.55, 0xa81818);
-  makePresent(-7.0, 8.3, 0.45, 0.6, 0.45, 0x1a6a30);
-  makePresent(-7.4, 8.4, 0.4, 0.35, 0.4, 0xd4a020);
-  makePresent(-6.8, 8.5, 0.5, 0.42, 0.5, 0x8a1a8a);
-
+  // Камин
   function buildFireplace(x, z, rotY){
     const g = new THREE.Group();
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.5), new THREE.MeshStandardMaterial({color:0x2a2018, roughness:0.95}));
@@ -414,9 +347,7 @@ window.startGrannyGame = function() {
     mantel.position.set(0, 1.65, 0.05); mantel.castShadow = true; g.add(mantel);
     const fireLight = new THREE.PointLight(0xff6622, 1.2, 5, 2);
     fireLight.position.set(0, 0.7, 0.3);
-    fireLight.userData.baseIntensity = 1.2;
-    fireLight.userData.flickerSpeed = 8;
-    fireLight.userData.flickerPhase = 0;
+    fireLight.userData.baseIntensity = 1.2; fireLight.userData.flickerSpeed = 8; fireLight.userData.flickerPhase = 0;
     g.add(fireLight); flickerLights.push(fireLight);
     const fireParticles = [];
     for (let i=0;i<14;i++){
@@ -427,13 +358,6 @@ window.startGrannyGame = function() {
       p.userData.maxLife = 0.6 + Math.random()*0.5;
       g.add(p); fireParticles.push(p);
     }
-    const logMat = new THREE.MeshStandardMaterial({color:0x1e1008, roughness:0.95});
-    for (let i=0;i<3;i++){
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 6), logMat);
-      log.rotation.z = Math.PI/2; log.rotation.y = (Math.random()-0.5)*0.5;
-      log.position.set((Math.random()-0.5)*0.3, 0.15 + i*0.05, 0.28);
-      g.add(log);
-    }
     g.position.set(x, 0, z); g.rotation.y = rotY || 0;
     scene.add(g);
     return {group:g, particles:fireParticles};
@@ -441,38 +365,7 @@ window.startGrannyGame = function() {
   const fireplace = buildFireplace(-3, 3.32, 0);
   addCollider(-4.3, -1.7, 3.06, 3.6);
 
-  function makeStocking(x, y, z, color){
-    const sock = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.32, 8), new THREE.MeshStandardMaterial({color, roughness:0.85})); sock.add(body);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.26), new THREE.MeshStandardMaterial({color, roughness:0.85})); foot.position.set(0, -0.16, 0.06); sock.add(foot);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 8), whiteMat); cuff.position.y = 0.16; sock.add(cuff);
-    sock.position.set(x, y, z); scene.add(sock);
-  }
-  makeStocking(-3.7, 1.95, 3.35, 0xa81818);
-  makeStocking(-3.3, 1.95, 3.35, 0x1a6a30);
-  makeStocking(-2.9, 1.95, 3.35, 0xa81818);
-  makeStocking(-2.5, 1.95, 3.35, 0xd4a020);
-
-  function makeGarland(x1, z1, x2, z2, y){
-    const group = new THREE.Group();
-    const n = 20;
-    for (let i=0;i<n;i++){
-      const t = i/(n-1);
-      const x = x1 + (x2-x1)*t;
-      const z = z1 + (z2-z1)*t;
-      const sy = y + Math.sin(t*Math.PI*3) * 0.06;
-      const color = treeLightColors[i % treeLightColors.length];
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({color}));
-      bulb.position.set(x, sy, z);
-      bulb.userData.phase = i * 0.6;
-      group.add(bulb);
-    }
-    scene.add(group);
-    return group;
-  }
-  makeGarland(-9.8, -5, -4, -5, 2.5);
-  makeGarland(4.5, -5, 9.8, -5, 2.5);
-
+  // Қан дақтары
   function addBloodSplat(x, y, z, rotY, scale){
     const splat = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), bloodMat);
     splat.position.set(x, y, z); splat.rotation.y = rotY; splat.scale.setScalar(scale || 1);
@@ -483,36 +376,17 @@ window.startGrannyGame = function() {
   addBloodSplat(-3.5, 2.4, 3.85, 0, 1.4);
   addBloodSplat(9.85, 2.2, -6, -Math.PI/2, 1.0);
 
-  function makePainting(){
-    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 128;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#0a0404'; ctx.fillRect(0,0,96,128);
-    ctx.fillStyle = '#1a0a0a'; ctx.fillRect(6,6,84,116);
-    ctx.fillStyle = '#050202'; ctx.fillRect(15,15,66,100);
-    ctx.fillStyle = '#3a2818'; ctx.beginPath(); ctx.ellipse(48, 68, 22, 28, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#a89080'; ctx.beginPath(); ctx.ellipse(48, 52, 14, 17, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#a01818'; ctx.beginPath(); ctx.arc(43, 50, 2.5, 0, 7); ctx.arc(53, 50, 2.5, 0, 7); ctx.fill();
-    const tex = new THREE.CanvasTexture(cv);
-    return new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), new THREE.MeshStandardMaterial({map:tex, roughness:0.85, emissive:0x1a0a0a, emissiveIntensity:0.3}));
-  }
-  const p1 = makePainting(); p1.position.set(-9.85, 1.9, -7); p1.rotation.y = Math.PI/2; scene.add(p1);
-  const p2 = makePainting(); p2.position.set(9.85, 1.9, -6); p2.rotation.y = -Math.PI/2; scene.add(p2);
-  const p3 = makePainting(); p3.position.set(-4, 1.9, 9.85); p3.rotation.y = Math.PI; scene.add(p3);
-
-  // === ҚАР + ШАҢ ===
+  // ===== ҚАР + ШАҢ =====
   const snowCount = isMobile ? 260 : 520;
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(snowCount * 3);
   const snowSpeed = new Float32Array(snowCount);
   for (let i=0;i<snowCount;i++){
-    snowPos[i*3]   = (Math.random()-0.5)*20;
-    snowPos[i*3+1] = Math.random()*3;
-    snowPos[i*3+2] = (Math.random()-0.5)*20;
-    snowSpeed[i]   = 0.15 + Math.random()*0.35;
+    snowPos[i*3]=(Math.random()-0.5)*20; snowPos[i*3+1]=Math.random()*3; snowPos[i*3+2]=(Math.random()-0.5)*20;
+    snowSpeed[i] = 0.15 + Math.random()*0.35;
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-  const snowMat = new THREE.PointsMaterial({color:0xffffff, size:0.055, transparent:true, opacity:0.75, depthWrite:false, blending:THREE.AdditiveBlending});
-  const snow = new THREE.Points(snowGeo, snowMat);
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.055, transparent:true, opacity:0.75, depthWrite:false, blending:THREE.AdditiveBlending}));
   scene.add(snow);
 
   const dustCount = isMobile ? 150 : 340;
@@ -520,19 +394,14 @@ window.startGrannyGame = function() {
   const dustPos = new Float32Array(dustCount * 3);
   const dustVel = new Float32Array(dustCount * 3);
   for (let i=0;i<dustCount;i++){
-    dustPos[i*3]   = (Math.random()-0.5)*19;
-    dustPos[i*3+1] = Math.random()*2.8 + 0.2;
-    dustPos[i*3+2] = (Math.random()-0.5)*19;
-    dustVel[i*3]   = (Math.random()-0.5)*0.03;
-    dustVel[i*3+1] = Math.random()*0.02 + 0.005;
-    dustVel[i*3+2] = (Math.random()-0.5)*0.03;
+    dustPos[i*3]=(Math.random()-0.5)*19; dustPos[i*3+1]=Math.random()*2.8 + 0.2; dustPos[i*3+2]=(Math.random()-0.5)*19;
+    dustVel[i*3]=(Math.random()-0.5)*0.03; dustVel[i*3+1]=Math.random()*0.02 + 0.005; dustVel[i*3+2]=(Math.random()-0.5)*0.03;
   }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({color:0x8a95a8, size:0.028, transparent:true, opacity:0.4, depthWrite:false});
-  const dust = new THREE.Points(dustGeo, dustMat);
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({color:0x8a95a8, size:0.028, transparent:true, opacity:0.4, depthWrite:false}));
   scene.add(dust);
 
-  // === КОЛЛИЗИЯ + A* ===
+  // ===== КОЛЛИЗИЯ =====
   const PLAYER_R = 0.32;
   function collides(x, z, r){
     for (let i=0;i<wallBoxes.length;i++){
@@ -542,20 +411,15 @@ window.startGrannyGame = function() {
     return false;
   }
 
-  const CELL = 0.5, GW = 40, GH = 40, ORIGIN = -10;
-  const blocked = new Uint8Array(GW*GH);
-  const gS = new Float32Array(GW*GH);
-  const fS = new Float32Array(GW*GH);
-  const cameA = new Int32Array(GW*GH);
-  const closedA = new Uint8Array(GW*GH);
-  const openA = new Uint8Array(GW*GH);
-  const DIRS8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  // ===== A* =====
+  const CELL=0.5, GW=40, GH=40, ORIGIN=-10;
+  const blocked=new Uint8Array(GW*GH), gS=new Float32Array(GW*GH), fS=new Float32Array(GW*GH);
+  const cameA=new Int32Array(GW*GH), closedA=new Uint8Array(GW*GH), openA=new Uint8Array(GW*GH);
+  const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
   function toCell(v){ return Math.max(0, Math.min(GW-1, Math.floor((v-ORIGIN)/CELL))); }
   function buildGrid(){
     for (let i=0;i<GW;i++) for (let j=0;j<GH;j++){
-      const x = ORIGIN + (i+0.5)*CELL;
-      const z = ORIGIN + (j+0.5)*CELL;
-      blocked[i*GH+j] = collides(x, z, 0.3) ? 1 : 0;
+      blocked[i*GH+j] = collides(ORIGIN+(i+0.5)*CELL, ORIGIN+(j+0.5)*CELL, 0.3) ? 1 : 0;
     }
   }
   function hcost(a,b){
@@ -564,10 +428,9 @@ window.startGrannyGame = function() {
     return (dx+dy) + (Math.SQRT2-2)*Math.min(dx,dy);
   }
   function findPath(sx, sz, tx, tz){
-    const si = toCell(sx), sj = toCell(sz);
-    let gi = toCell(tx), gj = toCell(tz);
-    const startIdx = si*GH+sj;
-    let goalIdx = gi*GH+gj;
+    const si=toCell(sx), sj=toCell(sz);
+    let gi=toCell(tx), gj=toCell(tz);
+    const startIdx=si*GH+sj; let goalIdx=gi*GH+gj;
     if (blocked[goalIdx]){
       let best=-1, bd=Infinity;
       for (let i=0;i<GW;i++) for (let j=0;j<GH;j++){
@@ -575,26 +438,23 @@ window.startGrannyGame = function() {
         const d=(i-gi)*(i-gi)+(j-gj)*(j-gj);
         if (d<bd){bd=d;best=k;}
       }
-      if (best<0) return null; goalIdx = best;
+      if (best<0) return null; goalIdx=best;
     }
-    if (startIdx === goalIdx) return [];
-    gS.fill(Infinity); fS.fill(Infinity); cameA.fill(-1);
-    closedA.fill(0); openA.fill(0);
+    if (startIdx===goalIdx) return [];
+    gS.fill(Infinity); fS.fill(Infinity); cameA.fill(-1); closedA.fill(0); openA.fill(0);
     gS[startIdx]=0; fS[startIdx]=hcost(startIdx, goalIdx);
     const open=[startIdx]; openA[startIdx]=1;
     while (open.length){
       let bi=0;
       for (let k=1;k<open.length;k++) if (fS[open[k]]<fS[open[bi]]) bi=k;
-      const cur = open.splice(bi,1)[0];
-      openA[cur]=0;
-      if (cur === goalIdx){
+      const cur=open.splice(bi,1)[0]; openA[cur]=0;
+      if (cur===goalIdx){
         const cells=[]; let c=cur;
         while (c!==-1){ cells.push(c); if (c===startIdx) break; c=cameA[c]; }
         cells.reverse();
         const pts=[];
         for (let k=1;k<cells.length;k++){
-          const cc=cells[k];
-          const ii=Math.floor(cc/GH), jj=cc%GH;
+          const cc=cells[k]; const ii=Math.floor(cc/GH), jj=cc%GH;
           pts.push(new THREE.Vector3(ORIGIN+(ii+0.5)*CELL, 0, ORIGIN+(jj+0.5)*CELL));
         }
         return pts;
@@ -607,12 +467,10 @@ window.startGrannyGame = function() {
         if (ni<0||nj<0||ni>=GW||nj>=GH) continue;
         const nk=ni*GH+nj;
         if (blocked[nk] || closedA[nk]) continue;
-        if (di!==0 && dj!==0){
-          if (blocked[(cx+di)*GH+cz] || blocked[cx*GH+(cz+dj)]) continue;
-        }
-        const step = (di!==0 && dj!==0) ? Math.SQRT2 : 1;
-        const tent = gS[cur] + step;
-        if (tent < gS[nk]){
+        if (di!==0 && dj!==0 && (blocked[(cx+di)*GH+cz] || blocked[cx*GH+(cz+dj)])) continue;
+        const step=(di!==0&&dj!==0)?Math.SQRT2:1;
+        const tent=gS[cur]+step;
+        if (tent<gS[nk]){
           cameA[nk]=cur; gS[nk]=tent; fS[nk]=tent+hcost(nk, goalIdx);
           if (!openA[nk]){ open.push(nk); openA[nk]=1; }
         }
@@ -621,17 +479,16 @@ window.startGrannyGame = function() {
     return null;
   }
 
-  // === ОЙЫНШЫ ===
-  const player = {
-    pos: new THREE.Vector3(0, 1.62, 0),
-    yaw: Math.PI, pitch: 0, bob: 0
-  };
+  // ===== ОЙЫНШЫ =====
+  const player = {pos: new THREE.Vector3(0, 1.62, 0), yaw: Math.PI, pitch: 0, bob: 0};
   const keysDown = {};
   let flashlightOn = false;
   let stamina = 100, battery = 100, sanity = 100;
   let bottles = 2;
   let hiding = false, hidingWardrobe = null;
   let eCooldown = 0, qCooldown = 0;
+  let walkNoiseTimer = 0;
+  let breathTimer = 0;
 
   window.addEventListener('keydown', e=>{
     keysDown[e.code] = true;
@@ -643,12 +500,12 @@ window.startGrannyGame = function() {
   window.addEventListener('keyup', e=>{ keysDown[e.code] = false; });
   document.addEventListener('mousemove', e=>{
     if (document.pointerLockElement !== canvas) return;
-    player.yaw   -= e.movementX * 0.0022;
+    player.yaw -= e.movementX * 0.0022;
     player.pitch -= e.movementY * 0.0022;
     player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
   });
 
-  // === МОБИЛЬДІ БАСҚАРУ ===
+  // ===== МОБИЛЬДІ =====
   const joyBase = document.getElementById('joy-base');
   const joyKnob = document.getElementById('joy-knob');
   const mobileBtns = document.getElementById('mobile-btns');
@@ -656,9 +513,10 @@ window.startGrannyGame = function() {
   let joyCenter = {x:0, y:0}, lookLast = {x:0, y:0}, joyVec = {x:0, y:0};
   const JOY_RADIUS = 60;
   if (isMobile) mobileBtns.style.display = 'grid';
+  const input = { sprintMobile: false };
 
-  function showJoystick(x, y){ joyBase.style.display = 'block'; joyBase.style.left = x + 'px'; joyBase.style.top = y + 'px'; joyKnob.style.transform = 'translate(-50%,-50%)'; }
-  function hideJoystick(){ joyBase.style.display = 'none'; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(-50%,-50%)'; }
+  function showJoystick(x,y){ joyBase.style.display='block'; joyBase.style.left=x+'px'; joyBase.style.top=y+'px'; joyKnob.style.transform='translate(-50%,-50%)'; }
+  function hideJoystick(){ joyBase.style.display='none'; joyVec.x=0; joyVec.y=0; joyKnob.style.transform='translate(-50%,-50%)'; }
 
   canvas.addEventListener('touchstart', e=>{
     if (state !== 'playing') return;
@@ -675,16 +533,15 @@ window.startGrannyGame = function() {
     if (state !== 'playing') return;
     for (const t of e.changedTouches){
       if (t.identifier === joyTouchId){
-        let dx = t.clientX - joyCenter.x, dy = t.clientY - joyCenter.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > JOY_RADIUS){ dx = dx/dist*JOY_RADIUS; dy = dy/dist*JOY_RADIUS; }
+        let dx=t.clientX-joyCenter.x, dy=t.clientY-joyCenter.y;
+        const dist=Math.hypot(dx,dy);
+        if (dist>JOY_RADIUS){ dx=dx/dist*JOY_RADIUS; dy=dy/dist*JOY_RADIUS; }
         joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-        joyVec.x = dx / JOY_RADIUS; joyVec.y = dy / JOY_RADIUS;
+        joyVec.x = dx/JOY_RADIUS; joyVec.y = dy/JOY_RADIUS;
       } else if (t.identifier === lookTouchId){
         const dx = t.clientX - lookLast.x, dy = t.clientY - lookLast.y;
         lookLast.x = t.clientX; lookLast.y = t.clientY;
-        player.yaw   -= dx * 0.006;
-        player.pitch -= dy * 0.006;
+        player.yaw -= dx * 0.006; player.pitch -= dy * 0.006;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
       }
     }
@@ -693,7 +550,7 @@ window.startGrannyGame = function() {
   canvas.addEventListener('touchend', e=>{
     for (const t of e.changedTouches){
       if (t.identifier === joyTouchId){ joyTouchId = null; hideJoystick(); }
-      if (t.identifier === lookTouchId){ lookTouchId = null; }
+      if (t.identifier === lookTouchId) lookTouchId = null;
     }
     e.preventDefault();
   }, {passive:false});
@@ -701,7 +558,7 @@ window.startGrannyGame = function() {
   function bindButton(el, onDown, onUp){
     el.addEventListener('touchstart', e=>{ e.preventDefault(); el.classList.add('active'); onDown(); }, {passive:false});
     el.addEventListener('touchend', e=>{ e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); }, {passive:false});
-    el.addEventListener('touchcancel', e=>{ el.classList.remove('active'); if (onUp) onUp(); });
+    el.addEventListener('touchcancel', ()=>{ el.classList.remove('active'); if (onUp) onUp(); });
     el.addEventListener('mousedown', e=>{ e.preventDefault(); el.classList.add('active'); onDown(); });
     el.addEventListener('mouseup', e=>{ e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); });
   }
@@ -710,15 +567,75 @@ window.startGrannyGame = function() {
   bindButton(document.getElementById('btn-hide'), ()=>{ if (state==='playing' && eCooldown<=0){ eCooldown=0.4; toggleHide(); } });
   bindButton(document.getElementById('btn-throw'), ()=>{ if (state==='playing' && qCooldown<=0){ qCooldown=0.5; throwBottle(); } });
 
-  const input = { sprintMobile: false };
+  // ===== 🐛 ТҮЗЕТІЛГЕН ЖАСЫРУ =====
+  function toggleHide(){
+    if (hiding) {
+      const w = hidingWardrobe;
+      hiding = false;
+      hidingWardrobe = null;
+      if (w) {
+        // Ойыншыны гардеробтан сыртқа қауіпсіз шығару
+        const angles = [0, Math.PI/2, Math.PI, -Math.PI/2, Math.PI/4, -Math.PI/4];
+        let moved = false;
+        for (const a of angles) {
+          const nx = w.x + Math.cos(a) * 1.3;
+          const nz = w.z + Math.sin(a) * 1.3;
+          if (!collides(nx, nz, PLAYER_R)) {
+            player.pos.x = nx; player.pos.z = nz; moved = true; break;
+          }
+        }
+        if (!moved) { player.pos.x = w.x + 1.3; player.pos.z = w.z; }
+      }
+      document.getElementById('sanity-overlay').style.opacity = 0;
+      hideHint();
+      showMessage('Сыртқа шықтың', 1);
+      tone(160, 0.15, 'sine', 0.1);
+      return;
+    }
+    for (const w of wardrobes){
+      if (Math.hypot(player.pos.x-w.x, player.pos.z-w.z) < 1.4){
+        hiding = true; hidingWardrobe = w;
+        player.pos.x = w.x + 0.05; player.pos.z = w.z;
+        showMessage('Жасырындың... Тыныш бол!', 2);
+        tone(180, 0.2, 'sine', 0.15);
+        // Гренни жасырғаныңды сезеді
+        if (grannyState === 'chase' || Math.random() < 0.35){
+          lastKnown.x = w.x; lastKnown.z = w.z;
+          grannyState = 'search'; searchTimer = 8;
+        }
+        return;
+      }
+    }
+    showMessage('Жасыратын жер жоқ', 1.4);
+  }
 
+  function updateHidden(dt){
+    camera.position.set(player.pos.x, 1.62, player.pos.z);
+    camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+    document.getElementById('sanity-overlay').style.opacity = '0.55';
+
+    // Тыныс алу дыбысы (естіледі!)
+    breathTimer -= dt;
+    if (breathTimer <= 0){
+      breathTimer = 1.8;
+      tone(85 + Math.random()*25, 0.35, 'sine', 0.04);
+    }
+
+    const dx = granny.position.x - player.pos.x, dz = granny.position.z - player.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 1.3 && Math.random() < 0.035){ hiding = false; loseGame(); }
+    if (dist > 3) showHint(isMobile ? '👁️ Шығу' : 'E: Шығу');
+    else showHint('Тыныш... ол жақын!');
+  }
+
+  // ===== ОЙЫНШЫ ҚОЗҒАЛЫСЫ =====
   function updatePlayer(dt){
     if (eCooldown > 0) eCooldown -= dt;
     if (qCooldown > 0) qCooldown -= dt;
 
     if (hiding) { updateHidden(dt); return; }
 
-    let ix = 0, iz = 0;
+    let ix=0, iz=0;
     if (keysDown['KeyW'] || keysDown['ArrowUp'])    iz += 1;
     if (keysDown['KeyS'] || keysDown['ArrowDown'])  iz -= 1;
     if (keysDown['KeyA'] || keysDown['ArrowLeft'])  ix -= 1;
@@ -730,8 +647,8 @@ window.startGrannyGame = function() {
     const wantSprint = (keysDown['ShiftLeft'] || keysDown['ShiftRight'] || input.sprintMobile) && len > 0;
     const sprinting = wantSprint && stamina > 5;
 
-    if (sprinting) stamina = Math.max(0, stamina - 28 * dt);
-    else stamina = Math.min(100, stamina + 18 * dt);
+    if (sprinting) stamina = Math.max(0, stamina - 30 * dt);
+    else stamina = Math.min(100, stamina + 15 * dt);
     document.getElementById('stamina-fill').style.width = stamina + '%';
     document.getElementById('stamina-fill').style.background = stamina < 25 ? 'linear-gradient(90deg,#a73a3a,#e87e7e)' : 'linear-gradient(90deg,#3aa76d,#7ee8a2)';
 
@@ -746,7 +663,7 @@ window.startGrannyGame = function() {
 
     if (len > 0) player.bob += dt * (sprinting ? 13 : 8);
     else player.bob += dt * 2;
-    const bobAmt = len > 0 ? (sprinting ? 0.07 : 0.045) : 0.008;
+    const bobAmt = len > 0 ? (sprinting ? 0.075 : 0.045) : 0.008;
     const bobY = Math.sin(player.bob) * bobAmt;
     const bobX = Math.cos(player.bob * 0.5) * bobAmt * 0.5;
 
@@ -754,7 +671,23 @@ window.startGrannyGame = function() {
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
 
-    if (len > 0) playFootstep(dt, !sprinting);
+    // Реалистік қадам дыбысы
+    if (len > 0) {
+      playFootstep(dt, !sprinting);
+      // 🔥 Гренни қадамдарды естиді!
+      walkNoiseTimer -= dt;
+      if (walkNoiseTimer <= 0) {
+        walkNoiseTimer = sprinting ? 0.5 : 1.2;
+        if (grannyState !== 'chase' && !hiding) {
+          const gDist = Math.hypot(player.pos.x-granny.position.x, player.pos.z-granny.position.z);
+          const hearingRange = sprinting ? 11 : 5;
+          if (gDist < hearingRange) {
+            lastKnown.x = player.pos.x; lastKnown.z = player.pos.z;
+            grannyState = 'search'; searchTimer = 6;
+          }
+        }
+      }
+    }
 
     let near = null;
     for (const w of wardrobes){ if (Math.hypot(player.pos.x-w.x, player.pos.z-w.z) < 1.4){ near = w; break; } }
@@ -762,32 +695,7 @@ window.startGrannyGame = function() {
     else hideHint();
   }
 
-  function toggleHide(){
-    if (hiding) { hiding = false; hidingWardrobe = null; document.getElementById('sanity-overlay').style.opacity = 0; hideHint(); return; }
-    for (const w of wardrobes){
-      if (Math.hypot(player.pos.x-w.x, player.pos.z-w.z) < 1.4){
-        hiding = true; hidingWardrobe = w;
-        player.pos.x = w.x + 0.05; player.pos.z = w.z;
-        showMessage('Жасырындың... Тыныш бол.', 2);
-        tone(180, 0.2, 'sine', 0.15);
-        return;
-      }
-    }
-    showMessage('Жасыратын жер жоқ', 1.4);
-  }
-  function updateHidden(dt){
-    camera.position.set(player.pos.x, 1.62, player.pos.z);
-    camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
-    document.getElementById('sanity-overlay').style.opacity = '0.55';
-    if (Math.random() < 0.02) tone(60 + Math.random()*20, 0.25, 'sine', 0.05);
-    const dx = granny.position.x - player.pos.x, dz = granny.position.z - player.pos.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < 1.3 && Math.random() < 0.025){ hiding = false; loseGame(); }
-    if (dist > 3) showHint(isMobile ? '👁️ Шығу' : 'E: Шығу');
-    else showHint('Тыныш... ол жақын!');
-  }
-
-  // === ГРЕННИ ===
+  // ===== ГРЕННИ =====
   function buildGranny(){
     const g = new THREE.Group();
     const skinMat  = new THREE.MeshStandardMaterial({color:0xc8b8a0, roughness:0.85});
@@ -798,52 +706,45 @@ window.startGrannyGame = function() {
 
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 1.4, 16), dressMat);
     body.position.y = 0.95; body.castShadow = true; g.add(body);
-
     for (let i=0;i<4;i++){
       const blob = new THREE.Mesh(new THREE.SphereGeometry(0.06 + Math.random()*0.04, 8, 8), new THREE.MeshStandardMaterial({color:0x550000, roughness:0.9}));
       blob.position.set((Math.random()-0.5)*0.5, 0.5 + Math.random()*0.8, (Math.random()-0.5)*0.4);
       blob.scale.z = 0.3; g.add(blob);
     }
-
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), skinMat);
     head.position.y = 1.75; head.castShadow = true; g.add(head);
-
     const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 20, 0, Math.PI*2, 0, Math.PI*0.72), hairMat);
-    hairBack.position.y = 1.76; hairBack.castShadow = true; g.add(hairBack);
+    hairBack.position.y = 1.76; g.add(hairBack);
     for (const sx of [-1, 1]){
       const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.5, 6), hairMat);
       strand.position.set(sx*0.18, 1.55, -0.12); strand.rotation.z = sx * 0.15; g.add(strand);
     }
-
     const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.055, 8, 24), whiteMat);
     hatBrim.position.y = 1.94; hatBrim.rotation.x = Math.PI/2; g.add(hatBrim);
     const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.5, 14), santaMat);
-    hatCone.position.y = 2.18; hatCone.castShadow = true; g.add(hatCone);
+    hatCone.position.y = 2.18; g.add(hatCone);
     const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), whiteMat);
     hatPom.position.y = 2.46; g.add(hatPom);
-
     for (const sx of [-1, 1]){
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), eyeMat);
       eye.position.set(sx*0.09, 1.79, -0.22); g.add(eye);
       const glow = new THREE.PointLight(0xff2200, 0.45, 1.4, 2);
       glow.position.copy(eye.position); g.add(glow);
     }
-
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 0.02), new THREE.MeshBasicMaterial({color:0x000000}));
     mouth.position.set(0, 1.69, -0.245); g.add(mouth);
     for (let i=0;i<5;i++){
       const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.012), new THREE.MeshBasicMaterial({color:0xe8e4d4}));
       tooth.position.set(-0.056 + i*0.028, 1.68, -0.25); g.add(tooth);
     }
-
     const arms = [];
     for (const sx of [-1, 1]){
       const armGroup = new THREE.Group();
       armGroup.position.set(sx*0.37, 1.35, 0);
       const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.45, 8), dressMat);
-      upper.position.y = -0.22; upper.castShadow = true; armGroup.add(upper);
+      upper.position.y = -0.22; armGroup.add(upper);
       const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.45, 8), skinMat);
-      fore.position.y = -0.66; fore.castShadow = true; armGroup.add(fore);
+      fore.position.y = -0.66; armGroup.add(fore);
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), skinMat);
       hand.position.y = -0.93; armGroup.add(hand);
       for (let f=0;f<3;f++){
@@ -861,6 +762,8 @@ window.startGrannyGame = function() {
 
   let grannyState = 'patrol', lastKnown = {x:0, z:0}, searchTimer = 0, patrolTarget = null;
   let pathPoints = [], pathTimer = 0, grannySpeed = 1.8, noisePoint = null, noiseTimer = 0;
+  let grannyCheckWardrobe = null, grannyWardrobeTimer = 0;
+  let grannyScreamTimer = 15;
 
   function moveEntity(obj, dx, dz, r){
     if (!collides(obj.position.x+dx, obj.position.z+dz, r)){ obj.position.x += dx; obj.position.z += dz; return true; }
@@ -875,22 +778,66 @@ window.startGrannyGame = function() {
 
   function updateGranny(dt){
     if (noiseTimer > 0){ noiseTimer -= dt; if (noiseTimer <= 0) noisePoint = null; }
+
+    // 🔥 Гренни кездейсоқ айқайлайды (қорқыныш)
+    grannyScreamTimer -= dt;
+    if (grannyScreamTimer <= 0){
+      grannyScreamTimer = 20 + Math.random()*20;
+      if (grannyState !== 'chase' && state === 'playing'){
+        // Алыстан естіледі
+        tone(140 + Math.random()*40, 0.8, 'sawtooth', 0.08, 70);
+      }
+    }
+
     const dx = player.pos.x - granny.position.x, dz = player.pos.z - granny.position.z;
     const dist = Math.hypot(dx, dz);
-    const canSense = !hiding && (dist < 4.5 || (dist < 13 && (input.sprintMobile || keysDown['ShiftLeft'] || flashlightOn)));
-    if (canSense){ grannyState = 'chase'; lastKnown.x = player.pos.x; lastKnown.z = player.pos.z; searchTimer = 5; }
-    else if (grannyState === 'chase'){ grannyState = 'search'; searchTimer = 6; }
+
+    // 🔥 Жарық оны шақырады (күштірек)
+    const canSense = !hiding && (dist < 4.5 || (dist < 14 && (input.sprintMobile || keysDown['ShiftLeft'] || flashlightOn)));
+
+    if (canSense){
+      grannyState = 'chase';
+      lastKnown.x = player.pos.x; lastKnown.z = player.pos.z;
+      searchTimer = 5;
+    } else if (grannyState === 'chase'){
+      grannyState = 'search';
+      searchTimer = 7;
+    }
+
+    // 🔥 Гренни гардеробтарды тексереді (егер ойыншы жасырынса)
+    if (grannyState === 'search' && hiding && hidingWardrobe){
+      // Егер жасырған жерге жақын болса — барады
+      const wDist = Math.hypot(hidingWardrobe.x - granny.position.x, hidingWardrobe.z - granny.position.z);
+      if (wDist < 5) { lastKnown.x = hidingWardrobe.x; lastKnown.z = hidingWardrobe.z; }
+    }
 
     let target = null;
-    if (grannyState === 'chase'){ target = {x: player.pos.x, z: player.pos.z}; grannySpeed = sanity < 30 ? 4.0 : 3.4; granny.userData.walkPhase += dt * 11; }
-    else if (noisePoint && noiseTimer > 0){ target = noisePoint; grannySpeed = 2.8; granny.userData.walkPhase += dt * 8; }
-    else if (grannyState === 'search'){ searchTimer -= dt; target = lastKnown; grannySpeed = 2.5; granny.userData.walkPhase += dt * 8; if (searchTimer <= 0){ grannyState = 'patrol'; patrolTarget = null; } }
-    else { if (!patrolTarget || Math.hypot(patrolTarget.x-granny.position.x, patrolTarget.z-granny.position.z) < 0.6) patrolTarget = randomPatrolPoint(); target = patrolTarget; grannySpeed = 1.7; granny.userData.walkPhase += dt * 6; }
+    if (grannyState === 'chase'){
+      target = {x: player.pos.x, z: player.pos.z};
+      // 🔥 Sanity төмен болса — жылдам
+      grannySpeed = sanity < 30 ? 4.3 : (sanity < 60 ? 3.9 : 3.5);
+      granny.userData.walkPhase += dt * 12;
+    } else if (noisePoint && noiseTimer > 0){
+      target = noisePoint; grannySpeed = 3.0; granny.userData.walkPhase += dt * 9;
+    } else if (grannyState === 'search'){
+      searchTimer -= dt;
+      target = lastKnown; grannySpeed = 2.7; granny.userData.walkPhase += dt * 9;
+      if (searchTimer <= 0){ grannyState = 'patrol'; patrolTarget = null; }
+    } else {
+      if (!patrolTarget || Math.hypot(patrolTarget.x-granny.position.x, patrolTarget.z-granny.position.z) < 0.6){
+        patrolTarget = randomPatrolPoint();
+      }
+      target = patrolTarget; grannySpeed = 1.9; granny.userData.walkPhase += dt * 6;
+    }
 
     pathTimer -= dt;
     if (pathTimer <= 0 && target){ pathTimer = 0.35; pathPoints = findPath(granny.position.x, granny.position.z, target.x, target.z) || []; }
     let moveTarget = null;
-    while (pathPoints.length > 0){ const p = pathPoints[0]; if (Math.hypot(p.x-granny.position.x, p.z-granny.position.z) < 0.28) pathPoints.shift(); else { moveTarget = p; break; } }
+    while (pathPoints.length > 0){
+      const p = pathPoints[0];
+      if (Math.hypot(p.x-granny.position.x, p.z-granny.position.z) < 0.28) pathPoints.shift();
+      else { moveTarget = p; break; }
+    }
     if (!moveTarget && target) moveTarget = target;
 
     if (moveTarget){
@@ -900,13 +847,17 @@ window.startGrannyGame = function() {
     }
 
     if (dist > 0.1 && grannyState === 'chase' && !hiding){
-      const targetRot = Math.atan2(dx, dz); let diff = targetRot - granny.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
+      const targetRot = Math.atan2(dx, dz);
+      let diff = targetRot - granny.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI*2;
+      while (diff < -Math.PI) diff += Math.PI*2;
       granny.rotation.y += diff * Math.min(1, dt*8);
     } else if (moveTarget){
       const mdx = moveTarget.x - granny.position.x, mdz = moveTarget.z - granny.position.z;
-      const targetRot = Math.atan2(mdx, mdz); let diff = targetRot - granny.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
+      const targetRot = Math.atan2(mdx, mdz);
+      let diff = targetRot - granny.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI*2;
+      while (diff < -Math.PI) diff += Math.PI*2;
       granny.rotation.y += diff * Math.min(1, dt*5);
     }
 
@@ -916,11 +867,16 @@ window.startGrannyGame = function() {
 
     const danger = Math.max(0, Math.min(1, (8 - dist) / 8));
     document.getElementById('vignette').style.opacity = (danger * 0.9).toFixed(2);
+
     if (dist < 1.1 && !hiding) loseGame();
   }
 
-  // === КІЛТТЕР + ЖАЗБАЛАР ===
-  const keyPositions = [new THREE.Vector3(-4.7, 1.15, -8), new THREE.Vector3(6.5, 1.1, -7), new THREE.Vector3(8.5, 2.35, 6.5)];
+  // ===== КІЛТТЕР (қиынырақ жерде) =====
+  const keyPositions = [
+    new THREE.Vector3(-4.7, 1.15, -8),   // TL
+    new THREE.Vector3(9.0, 1.6, -7),     // TR (ас үй)
+    new THREE.Vector3(8.5, 2.35, 6.5)    // BR (сөре)
+  ];
   const keyObjects = [];
   let keysCollected = 0;
 
@@ -935,13 +891,6 @@ window.startGrannyGame = function() {
   }
   keyPositions.forEach(p=>{ const k = makeKeyMesh(); k.position.copy(p); scene.add(k); keyObjects.push(k); });
 
-  const notes = [
-    {x:-4.7, z:-8, y:0.85, text:'"Ол түнде келеді. Шырша жарығы оянғанда. Қаш." — ескі күнделік', collected:false},
-    {x:6.5, z:-7, y:0.85, text:'"Мен оның сыйлығын алмадым. Енді мен сыйлықпын." — суреттің артындағы жазу', collected:false},
-    {x:8.5, z:6.5, y:1.7, text:'"3 кілт. 3 есік. Бірақ тек біреуі шығады. Абайла." — қағаз', collected:false},
-    {x:-9, z:0, y:0.6, text:'"Ол шамды жек көреді. Бірақ жарық оны шақырады. Парадокс." — күнделік', collected:false}
-  ];
-
   function updateKeys(dt, t){
     for (let i=0;i<keyObjects.length;i++){
       const k = keyObjects[i]; if (!k.visible) continue;
@@ -950,29 +899,31 @@ window.startGrannyGame = function() {
       if (Math.hypot(player.pos.x-k.position.x, player.pos.z-k.position.z) < 1.3){
         k.visible = false; keysCollected++;
         document.getElementById('keys-hud').textContent = `🔑 Кілттер: ${keysCollected} / 3`;
-        tone(880, 0.12, 'square', 0.2); setTimeout(()=>tone(1320, 0.16, 'square', 0.17), 90);
-        if (Math.random() < 0.45) jumpScare();
+        tone(880, 0.12, 'square', 0.2);
+        setTimeout(()=>tone(1320, 0.16, 'square', 0.17), 90);
+        if (Math.random() < 0.5) jumpScare();
         if (keysCollected >= 3){
           doorMat.color.setHex(0x1f7a35); doorMat.emissive.setHex(0x2a9c45); doorMat.emissiveIntensity = 0.9;
           showMessage('🎄 Есік ашылды! Шығысқа қаш!', 3.5);
-          tone(440, 0.35, 'sawtooth', 0.22); setTimeout(()=>tone(660, 0.5, 'sine', 0.2), 200);
-        } else showMessage(`Кілт табылды! Тағы ${3-keysCollected}`, 2.2);
-      }
-    }
-    for (const n of notes){
-      if (n.collected) continue;
-      if (Math.hypot(player.pos.x-n.x, player.pos.z-n.z) < 1.1){
-        n.collected = true; showMessage('📜 ' + n.text, 4); tone(600, 0.1, 'square', 0.15);
+          tone(440, 0.35, 'sawtooth', 0.22);
+          setTimeout(()=>tone(660, 0.5, 'sine', 0.2), 200);
+          // 🔥 Гренни қатты ашуланады
+          grannyState = 'chase';
+          lastKnown.x = player.pos.x; lastKnown.z = player.pos.z;
+        } else {
+          showMessage(`Кілт табылды! Тағы ${3-keysCollected}`, 2.2);
+        }
       }
     }
   }
 
-  // === БӨТЕЛКЕ ===
+  // ===== БӨТЕЛКЕ =====
   const projectiles = [];
   const bottleMat = new THREE.MeshStandardMaterial({color:0x1a3a1a, roughness:0.3, metalness:0.4, transparent:true, opacity:0.85});
   function throwBottle(){
     if (bottles <= 0) { showMessage('Бөтелке жоқ', 1.2); return; }
-    bottles--; document.getElementById('bottle-badge').textContent = bottles;
+    bottles--;
+    document.getElementById('bottle-badge').textContent = bottles;
     if (bottles === 0) document.getElementById('btn-throw').classList.add('off');
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8), bottleMat);
     mesh.position.copy(camera.position); mesh.position.y -= 0.2;
@@ -984,73 +935,117 @@ window.startGrannyGame = function() {
     for (let i=projectiles.length-1; i>=0; i--){
       const p = projectiles[i];
       p.position.add(p.userData.vel.clone().multiplyScalar(dt));
-      p.userData.vel.y -= 15 * dt; p.rotation.x += dt * 6;
+      p.userData.vel.y -= 15 * dt;
+      p.rotation.x += dt * 6;
       if (p.position.y < 0.1){
         scene.remove(p); projectiles.splice(i, 1);
-        tone(600, 0.15, 'square', 0.22, 200); setTimeout(()=>tone(400, 0.1, 'square', 0.15), 60);
-        if (grannyState !== 'chase'){ noisePoint = {x: p.position.x, z: p.position.z}; noiseTimer = 6; grannyState = 'search'; lastKnown = noisePoint; searchTimer = 6; }
+        tone(600, 0.15, 'square', 0.22, 200);
+        setTimeout(()=>tone(400, 0.1, 'square', 0.15), 60);
+        if (grannyState !== 'chase'){
+          noisePoint = {x: p.position.x, z: p.position.z};
+          noiseTimer = 6; grannyState = 'search'; lastKnown = noisePoint; searchTimer = 6;
+        }
       }
     }
   }
 
-  // === ДЫБЫС ===
+  // ===== ДЫБЫС =====
   let audioCtx = null, ambientNodes = null, footstepTimer = 0;
-  function initAudio(){ if (!audioCtx){ try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }
+  function initAudio(){
+    if (!audioCtx){ try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
   function tone(freq, dur, type, vol, slideTo){
     if (!audioCtx) return;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type || 'sine'; const now = audioCtx.currentTime;
+    o.type = type || 'sine';
+    const now = audioCtx.currentTime;
     o.frequency.setValueAtTime(freq, now);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
-    g.gain.setValueAtTime(vol || 0.15, now); g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + dur + 0.02);
+    g.gain.setValueAtTime(vol || 0.15, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur + 0.02);
   }
   function playFootstep(dt, quiet){
     footstepTimer -= dt; if (footstepTimer > 0) return;
-    footstepTimer = quiet ? 0.55 : 0.38; if (!audioCtx) return;
-    const dur = 0.08, buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate), d = buf.getChannelData(0);
-    for (let i=0;i<d.length;i++){ const t = i/d.length; d[i] = (Math.random()*2-1) * Math.pow(1-t, 2) * 0.5; }
+    footstepTimer = quiet ? 0.55 : 0.35;
+    if (!audioCtx) return;
+    const dur = 0.08;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++){
+      const t = i/d.length;
+      d[i] = (Math.random()*2-1) * Math.pow(1-t, 2) * 0.5;
+    }
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     const f = audioCtx.createBiquadFilter(); f.type='lowpass'; f.frequency.value = 400;
-    const g = audioCtx.createGain(); g.gain.value = quiet ? 0.12 : 0.22;
+    const g = audioCtx.createGain(); g.gain.value = quiet ? 0.1 : 0.22;
     src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start();
   }
   function scream(){
     if (!audioCtx) return;
-    const dur = 1.3, buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate), d = buf.getChannelData(0);
-    for (let i=0;i<d.length;i++){ const t = i/d.length; d[i] = (Math.random()*2-1) * Math.pow(1-t, 1.4); }
+    const dur = 1.3;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++){
+      const t = i/d.length;
+      d[i] = (Math.random()*2-1) * Math.pow(1-t, 1.4);
+    }
     const src = audioCtx.createBufferSource(); src.buffer = buf;
-    const f = audioCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 1200; f.Q.value = 1.1;
+    const f = audioCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200; f.Q.value=1.1;
     const g = audioCtx.createGain(); g.gain.value = 0.55;
     src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start();
     tone(160, 1.0, 'sawtooth', 0.3, 55);
   }
   function startAmbient(){
     if (!audioCtx || ambientNodes) return;
-    const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), gain = audioCtx.createGain(), filter = audioCtx.createBiquadFilter();
-    osc.type = 'sawtooth'; osc.frequency.value = 42; osc2.type = 'sine'; osc2.frequency.value = 63;
-    filter.type = 'lowpass'; filter.frequency.value = 180; gain.gain.value = 0.03;
+    const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain(), filter = audioCtx.createBiquadFilter();
+    osc.type='sawtooth'; osc.frequency.value=42;
+    osc2.type='sine'; osc2.frequency.value=63;
+    filter.type='lowpass'; filter.frequency.value=180; gain.gain.value=0.03;
     osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc2.start(); ambientNodes = {osc, osc2, gain};
+    osc.start(); osc2.start();
+    ambientNodes = {osc, osc2, gain};
   }
   let heartbeatTimer = 0;
+  let ambientCreakTimer = 8;
   function updateAudio(dt){
     const dist = Math.hypot(player.pos.x-granny.position.x, player.pos.z-granny.position.z);
+
     heartbeatTimer -= dt;
     if (dist < 11 && heartbeatTimer <= 0){
-      heartbeatTimer = dist < 4 ? 0.4 : (dist < 7 ? 0.6 : 0.9);
-      const v = Math.max(0.05, 0.25 * (1 - dist/11));
-      tone(58, 0.13, 'sine', v); setTimeout(()=>tone(48, 0.15, 'sine', v*0.75), 130);
+      heartbeatTimer = dist < 4 ? 0.38 : (dist < 7 ? 0.58 : 0.9);
+      const v = Math.max(0.05, 0.28 * (1 - dist/11));
+      tone(58, 0.13, 'sine', v);
+      setTimeout(()=>tone(48, 0.15, 'sine', v*0.75), 130);
     }
-    if (sanity < 40 && Math.random() < 0.03) tone(110 + Math.random()*30, 0.3, 'sine', 0.08);
+
+    // 🌬️ Ambient creaks (сықырлау)
+    ambientCreakTimer -= dt;
+    if (ambientCreakTimer <= 0){
+      ambientCreakTimer = 6 + Math.random()*12;
+      if (state === 'playing'){
+        const f = 80 + Math.random()*180;
+        tone(f, 0.8 + Math.random()*0.5, 'sawtooth', 0.025, f*0.5);
+      }
+    }
+
+    // 👻 Сыбырлау (ақыл төмендесе)
+    if (sanity < 50 && Math.random() < 0.02){
+      tone(200 + Math.random()*200, 0.4 + Math.random()*0.3, 'sine', 0.03);
+    }
   }
 
-  // === JUMP SCARE ===
+  // ===== JUMP SCARE =====
   let shakeAmt = 0;
   function shakeScreen(amt){ shakeAmt = amt; }
   function jumpScare(){
-    shakeScreen(0.45);
-    const bo = document.getElementById('blood-overlay'); bo.classList.add('show'); scream();
+    shakeScreen(0.5);
+    const bo = document.getElementById('blood-overlay');
+    bo.classList.add('show');
+    scream();
     setTimeout(()=>bo.classList.remove('show'), 350);
     const oldPos = granny.position.clone();
     const angle = Math.random() * Math.PI * 2, r = 2.2;
@@ -1058,44 +1053,79 @@ window.startGrannyGame = function() {
     setTimeout(()=>granny.position.copy(oldPos), 350);
   }
 
-  // === БАТАРЕЯ + АКЫЛ ===
+  // ===== ЖҮЙЕЛЕР =====
+  let flashlightFlicker = 0;
   function updateSystems(dt){
-    if (flashlightOn) battery = Math.max(0, battery - 3 * dt);
+    // Батарея
+    if (flashlightOn) battery = Math.max(0, battery - 3.5 * dt);
     else battery = Math.min(100, battery + 1 * dt);
     if (battery <= 0 && flashlightOn){
       flashlightOn = false; flashlight.intensity = 0;
       document.getElementById('btn-light').classList.add('off');
-      showMessage('🔦 Батарея бітті!', 2); tone(150, 0.4, 'sawtooth', 0.15, 80);
+      showMessage('🔦 Батарея бітті!', 2);
+      tone(150, 0.4, 'sawtooth', 0.15, 80);
     }
     document.getElementById('battery-fill').style.width = battery + '%';
 
+    // 🔥 Шам жыпылықтайды (батарея аз болса)
+    if (flashlightOn && battery < 30) {
+      flashlightFlicker -= dt;
+      if (flashlightFlicker <= 0) {
+        flashlightFlicker = 0.05 + Math.random() * 0.3;
+        flashlight.intensity = Math.random() < 0.25 ? 0 : 2.8;
+      }
+    } else if (flashlightOn) {
+      flashlight.intensity = 2.8;
+    }
+
+    // Ақыл
     const gDist = Math.hypot(player.pos.x-granny.position.x, player.pos.z-granny.position.z);
     let sanityDelta = 0;
-    if (flashlightOn) sanityDelta += 6; else sanityDelta -= 2.5;
-    if (gDist < 7) sanityDelta -= (7 - gDist) * 1.5;
+    if (flashlightOn) sanityDelta += 4;
+    else sanityDelta -= 3;
+    if (gDist < 7) sanityDelta -= (7 - gDist) * 2;
+    if (gDist < 3) sanityDelta -= 8;
     sanity = Math.max(0, Math.min(100, sanity + sanityDelta * dt));
     document.getElementById('sanity-fill').style.width = sanity + '%';
+
+    // 📺 Экран бұрмалануы (ақыл төмендесе)
     const so = document.getElementById('sanity-overlay');
-    if (sanity < 40) so.style.opacity = ((40 - sanity) / 60).toFixed(2); else so.style.opacity = 0;
-    if (sanity < 20) shakeScreen(0.008);
+    if (sanity < 40) so.style.opacity = ((40 - sanity) / 60).toFixed(2);
+    else so.style.opacity = 0;
+
+    // Chromatic aberration - түс ауытқуы
+    if (sanity < 30) {
+      const blur = (30 - sanity) * 0.1;
+      canvas.style.filter = `blur(${blur}px) hue-rotate(${Math.sin(elapsed*3)*20}deg)`;
+    } else {
+      canvas.style.filter = '';
+    }
+
+    if (sanity < 20) shakeScreen(0.01);
   }
 
   function toggleFlashlight(){
     if (battery <= 0) { showMessage('🔦 Батарея жоқ!', 1.5); return; }
-    flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 2.8 : 0;
+    flashlightOn = !flashlightOn;
+    flashlight.intensity = flashlightOn ? 2.8 : 0;
     document.getElementById('btn-light').classList.toggle('off', !flashlightOn);
     if (audioCtx) tone(220, 0.06, 'square', 0.12);
   }
 
-  // === ХАБАРЛАМА ===
-  let msgTimer = 0; const msgEl = document.getElementById('message');
-  function showMessage(text, seconds){ msgEl.textContent = text; msgEl.classList.add('show'); msgTimer = seconds || 2; }
-  function updateMessage(dt){ if (msgTimer > 0){ msgTimer -= dt; if (msgTimer <= 0) msgEl.classList.remove('show'); } }
+  // ===== ХАБАРЛАМА =====
+  let msgTimer = 0;
+  const msgEl = document.getElementById('message');
+  function showMessage(text, seconds){
+    msgEl.textContent = text; msgEl.classList.add('show'); msgTimer = seconds || 2;
+  }
+  function updateMessage(dt){
+    if (msgTimer > 0){ msgTimer -= dt; if (msgTimer <= 0) msgEl.classList.remove('show'); }
+  }
   const hintEl = document.getElementById('hint');
   function showHint(text){ hintEl.textContent = text; hintEl.classList.add('show'); }
   function hideHint(){ hintEl.classList.remove('show'); }
 
-  // === СЮЖЕТ / ЭКРАНДАР ===
+  // ===== СЮЖЕТ =====
   let state = 'title', storyQueue = [], storyIndex = 0, storyOnComplete = null, typingTimer = null;
   const overlay = document.getElementById('overlay');
 
@@ -1103,8 +1133,8 @@ window.startGrannyGame = function() {
     { title:'ГРЕННИ', sub:'ҚАНДЫ ЖАҢА ЖЫЛ', text:'31 желтоқсан. Сен ескі үйде ояндың. Бас ауырады. Терезеде қар жауып тұр. Бірақ бұл үйде бәрі дұрыс емес...', btn:'Жалғастыру' },
     { head:'ҮЙ', text:'Шырша безендірілген. Камин жанып тұр. Сыйлықтар дайын. Бірақ ешкім жоқ. Тек сен... және ол.', btn:'Жалғастыру' },
     { head:'ГРЕННИ', text:'Үйдің қожайыны — Гренни. Ол сені "сыйлық" деп санайды. Оның шыршасында бос орын бар. Сенікі.', btn:'Жалғастыру' },
-    { head:'МАҚСАТ', text:'3 кілтті тап. Шығыс есікті аш. Түн ортасына дейін қаш. Есіңде болсын:', btn:'Жалғастыру' },
-    { head:'ЕРЕЖЕЛЕР', text:'🔦 Жарық оны шақырады. 🌑 Қараңғылық ақылыңды жейді. 🏃 Жүгіру — шаршау. 👁️ Гардеробта жасыр. 🍾 Бөтелке лақтыр — алаңдат.', btn:'ОЙЫНДЫ БАСТАУ' }
+    { head:'МАҚСАТ', text:'3 кілтті тап. Шығыс есікті аш. Түн ортасына дейін қаш.', btn:'Жалғастыру' },
+    { head:'ЕРЕЖЕЛЕР', text:'🔦 Жарық оны шақырады. 🌑 Қараңғылық ақылыңды жейді. 🏃 Жүгіру — ол естиді! 👁️ Гардеробта жасыр (бірақ ол тексереді). 🍾 Бөтелке лақтыр.', btn:'ОЙЫНДЫ БАСТАУ' }
   ];
   const winStory = [
     { head:'БОСТАНДЫҚ', text:'Есік ашылды. Салқын қар бетіңе соқты. Сен жүгірдің...', btn:'Жалғастыру', win:true },
@@ -1112,21 +1142,22 @@ window.startGrannyGame = function() {
     { head:'БІРАҚ...', text:'Сен құтылдың... осы жолы. Бірақ Жаңа жыл қайта келеді. Гренни де күтеді. Тағы да.', btn:'ҚАЙТА ОЙНАУ', win:true }
   ];
   const loseStory = [
-    { head:'ҰСТАЛДЫҢ', text:'Суық саусақтар мойныңа тиді. "Менің сыйлығым келді!" — деді ол. Сен қозғала алмайсың...', btn:'Жалғастыру', lose:true },
-    { head:'СЫЙЛЫҚ', text:'Гренни сені шырша астына қойды. Қағазбен орады. Бантикпен байлады. Енді сен — сыйлықсың.', btn:'Жалғастыру', lose:true },
-    { head:'МӘҢГІЛІК', text:'Мәңгілікке. Әр Жаңа жылда ол сені ашады. Қайта орайды. Қайта... Қайта...', btn:'ҚАЙТА БАСТАУ', lose:true }
+    { head:'ҰСТАЛДЫҢ', text:'Суық саусақтар мойныңа тиді. "Менің сыйлығым келді!" — деді ол.', btn:'Жалғастыру', lose:true },
+    { head:'СЫЙЛЫҚ', text:'Гренни сені шырша астына қойды. Қағазбен орады. Бантикпен байлады.', btn:'Жалғастыру', lose:true },
+    { head:'МӘҢГІЛІК', text:'Мәңгілікке. Әр Жаңа жылда ол сені ашады. Қайта... Қайта...', btn:'ҚАЙТА БАСТАУ', lose:true }
   ];
 
   function typeText(el, text, speed, cb){
     if (typingTimer) clearInterval(typingTimer);
     el.textContent = ''; let i = 0;
-    const cursor = document.createElement('span'); cursor.className = 'cursor'; el.appendChild(cursor);
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.appendChild(cursor);
     typingTimer = setInterval(()=>{
       if (i >= text.length){ clearInterval(typingTimer); typingTimer = null; cursor.remove(); if (cb) cb(); return; }
       cursor.insertAdjacentText('beforebegin', text[i]); i++;
     }, speed || 24);
   }
-
   function renderStoryScreen(){
     const s = storyQueue[storyIndex];
     overlay.classList.remove('hidden'); overlay.innerHTML = '';
@@ -1185,7 +1216,10 @@ window.startGrannyGame = function() {
     state = 'win'; if (document.exitPointerLock) document.exitPointerLock();
     document.getElementById('vignette').style.opacity = '0';
     showMessage('🎄 СЕН ҚҰТЫЛДЫҢ!', 3);
-    tone(523,0.2,'sine',0.22); setTimeout(()=>tone(659,0.2,'sine',0.22),160); setTimeout(()=>tone(784,0.2,'sine',0.22),320); setTimeout(()=>tone(1046,0.5,'sine',0.24),480);
+    tone(523,0.2,'sine',0.22);
+    setTimeout(()=>tone(659,0.2,'sine',0.22),160);
+    setTimeout(()=>tone(784,0.2,'sine',0.22),320);
+    setTimeout(()=>tone(1046,0.5,'sine',0.24),480);
     if (ambientNodes) { try { ambientNodes.gain.gain.value = 0; } catch(e){} }
     setTimeout(()=>{ startStory(winStory, ()=>location.reload()); }, 800);
   }
@@ -1203,7 +1237,6 @@ window.startGrannyGame = function() {
   document.addEventListener('pointerlockchange', ()=>{ if (document.pointerLockElement !== canvas && state === 'playing' && !isMobile) pauseGame(); });
   canvas.addEventListener('click', ()=>{ if (state === 'playing' && !isMobile && document.pointerLockElement !== canvas){ if (canvas.requestPointerLock) canvas.requestPointerLock(); } });
 
-  // === ШЫҒУ ТЕКСЕРІСІ ===
   let exitWarned = false;
   function checkExit(){
     const dist = Math.hypot(player.pos.x-8, player.pos.z-10);
@@ -1214,12 +1247,13 @@ window.startGrannyGame = function() {
     if (dist < 2.0) winGame();
   }
 
-  // === НЕГІЗГІ ЦИКЛ ===
-  buildGrid(); let elapsed = 0;
+  buildGrid();
+  let elapsed = 0;
 
   function animate(){
     requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.05); elapsed += dt;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
 
     const dp = dustGeo.attributes.position.array;
     for (let i=0;i<dustCount;i++){
@@ -1234,7 +1268,7 @@ window.startGrannyGame = function() {
     for (let i=0;i<snowCount;i++){
       sp[i*3+1] -= snowSpeed[i] * dt;
       sp[i*3] += Math.sin(elapsed + i*0.5) * dt * 0.15;
-      if (sp[i*3+1] < 0.05){ sp[i*3+1] = 3; sp[i*3] = (Math.random()-0.5)*20; sp[i*3+2] = (Math.random()-0.5)*20; }
+      if (sp[i*3+1] < 0.05){ sp[i*3+1]=3; sp[i*3]=(Math.random()-0.5)*20; sp[i*3+2]=(Math.random()-0.5)*20; }
     }
     snowGeo.attributes.position.needsUpdate = true;
 
@@ -1251,22 +1285,29 @@ window.startGrannyGame = function() {
     const fps = fireplace.particles;
     for (let i=0;i<fps.length;i++){
       const p = fps[i];
-      p.userData.life += dt; p.position.y += p.userData.vel * dt;
+      p.userData.life += dt;
+      p.position.y += p.userData.vel * dt;
       p.material.opacity = Math.max(0, 0.9 * (1 - p.userData.life / p.userData.maxLife));
-      p.scale.setScalar(1 + p.userData.life); p.rotation.z += dt * 2;
+      p.scale.setScalar(1 + p.userData.life);
+      p.rotation.z += dt * 2;
       if (p.userData.life >= p.userData.maxLife){
-        p.position.set((Math.random()-0.5)*0.5, 0.15, 0.28); p.userData.life = 0; p.material.opacity = 0.85; p.scale.setScalar(1);
+        p.position.set((Math.random()-0.5)*0.5, 0.15, 0.28);
+        p.userData.life = 0;
+        p.material.opacity = 0.85;
+        p.scale.setScalar(1);
       }
     }
 
     if (state === 'playing'){
-      updatePlayer(dt); updateGranny(dt); updateKeys(dt, elapsed); updateBottles(dt); updateSystems(dt); checkExit(); updateAudio(dt); updateMessage(dt);
+      updatePlayer(dt); updateGranny(dt); updateKeys(dt, elapsed); updateBottles(dt);
+      updateSystems(dt); checkExit(); updateAudio(dt); updateMessage(dt);
       if (shakeAmt > 0.001){ camera.position.x += (Math.random()-0.5)*shakeAmt; camera.position.y += (Math.random()-0.5)*shakeAmt; shakeAmt *= 0.9; }
     } else if (state === 'lose'){
       granny.rotation.y += dt * 0.8;
       granny.position.x += (player.pos.x - granny.position.x) * Math.min(1, dt*3);
       granny.position.z += (player.pos.z - granny.position.z) * Math.min(1, dt*3);
     }
+
     renderer.render(scene, camera);
   }
 
