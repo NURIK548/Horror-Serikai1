@@ -3,94 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>ГРЕННИ 3D — Түнгі Қашу</title>
+<meta name="theme-color" content="#0a0000">
+<title>ГРЕННИ 3D — Қанды Жаңа Жыл</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#e8e0d0;touch-action:none}
   canvas{display:block;position:fixed;inset:0}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .35s;
-    background:radial-gradient(ellipse at center,transparent 30%,rgba(120,0,0,.7) 100%)}
-  #hud{position:fixed;top:0;left:0;width:100%;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 0;display:flex;
-    justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;font-size:16px;
-    text-shadow:0 0 8px #000,0 0 3px #000;font-weight:600}
-  #keys-hud{color:#ffd84d;letter-spacing:1px}
-  #stamina-wrap{width:130px;height:8px;border:1px solid rgba(255,255,255,.25);border-radius:4px;overflow:hidden;background:rgba(0,0,0,.4);margin-top:6px}
-  #stamina-fill{height:100%;width:100%;background:linear-gradient(90deg,#3aa76d,#7ee8a2);transition:width .1s linear;border-radius:4px}
-  #message{position:fixed;top:auto;bottom:120px;left:50%;transform:translateX(-50%);text-align:center;
+    background:radial-gradient(ellipse at center,transparent 30%,rgba(120,0,0,.75) 100%)}
+  #blood-overlay{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .15s;
+    background:radial-gradient(ellipse at center,rgba(180,0,0,.35) 0%,rgba(90,0,0,.85) 100%)}
+  #blood-overlay.show{opacity:1}
+  #sanity-overlay{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;
+    background:radial-gradient(ellipse at center,transparent 20%,rgba(30,0,0,.6) 100%)}
+  #hud{position:fixed;top:0;left:0;width:100%;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 0;
+    display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;
+    font-size:15px;text-shadow:0 0 8px #000,0 0 3px #000;font-weight:600}
+  #hud-left{display:flex;flex-direction:column;gap:6px}
+  #keys-hud{color:#ffd84d;letter-spacing:1px;font-size:16px}
+  .bar-wrap{width:130px;height:7px;border:1px solid rgba(255,255,255,.25);border-radius:4px;
+    overflow:hidden;background:rgba(0,0,0,.5)}
+  .bar-fill{height:100%;transition:width .12s linear;border-radius:4px}
+  #stamina-fill{width:100%;background:linear-gradient(90deg,#3aa76d,#7ee8a2)}
+  #battery-fill{width:100%;background:linear-gradient(90deg,#d4a020,#ffd84d)}
+  #sanity-fill{width:100%;background:linear-gradient(90deg,#a020a0,#e070e0)}
+  .bar-label{font-size:10px;color:#999;letter-spacing:2px;margin-bottom:1px}
+  #message{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);text-align:center;
     color:#ffb9b9;font-size:16px;font-weight:600;opacity:0;transition:opacity .4s;text-shadow:0 0 10px #000;
-    padding:10px 20px;background:rgba(20,0,0,.5);border-radius:8px;border:1px solid rgba(180,50,50,.4);
-    max-width:86%;z-index:10;pointer-events:none}
+    padding:11px 22px;background:rgba(25,0,0,.7);border-radius:8px;border:1px solid rgba(200,60,60,.5);
+    max-width:88%;z-index:10;pointer-events:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #message.show{opacity:1}
+  #hint{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);text-align:center;
+    color:#ffd84d;font-size:15px;font-weight:700;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000;
+    padding:8px 18px;background:rgba(30,20,0,.75);border-radius:6px;border:1px solid rgba(200,160,30,.5);
+    z-index:10;pointer-events:none;letter-spacing:1px}
+  #hint.show{opacity:1}
   #crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;
     background:rgba(255,255,255,.5);pointer-events:none;z-index:10;box-shadow:0 0 6px rgba(0,0,0,.8)}
-  /* Mobile controls */
   #joy-base{position:fixed;width:130px;height:130px;border-radius:50%;
     background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.02));
     border:2px solid rgba(255,255,255,.18);display:none;pointer-events:none;z-index:20;transform:translate(-50%,-50%)}
   #joy-knob{position:absolute;width:56px;height:56px;border-radius:50%;left:50%;top:50%;
-    background:radial-gradient(circle,rgba(255,255,255,.4),rgba(200,160,50,.5));
-    border:2px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);box-shadow:0 0 20px rgba(255,200,50,.4)}
+    background:radial-gradient(circle,rgba(255,255,255,.45),rgba(200,160,50,.55));
+    border:2px solid rgba(255,255,255,.55);transform:translate(-50%,-50%);box-shadow:0 0 20px rgba(255,200,50,.5)}
   #mobile-btns{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);
-    display:none;flex-direction:column;gap:12px;z-index:20}
-  .mbtn{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
-    background:rgba(20,20,30,.7);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;
+    display:none;grid-template-columns:repeat(2,1fr);gap:10px;z-index:20}
+  .mbtn{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+    background:rgba(20,20,30,.75);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;
-    transition:.15s;touch-action:none}
+    transition:.12s;touch-action:none;position:relative}
   .mbtn.active{background:rgba(200,160,50,.85);border-color:#ffd84d;transform:scale(1.08)}
-  .mbtn.off{opacity:.45}
-  /* Overlay / story */
+  .mbtn.off{opacity:.4}
+  .mbtn .badge{position:absolute;top:-3px;right:-3px;background:#c9a227;color:#000;font-size:11px;
+    padding:1px 6px;border-radius:10px;font-weight:800;min-width:18px;text-align:center}
   #overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
     background:radial-gradient(ellipse at 50% 35%,#1a0606 0%,#050202 55%,#000 100%);
     transition:opacity .5s;opacity:1;overflow-y:auto;padding:30px 20px}
   #overlay.hidden{opacity:0;pointer-events:none}
-  .screen{max-width:640px;width:100%;text-align:center;animation:fadeIn .7s ease}
+  #snow-canvas-overlay{position:fixed;inset:0;pointer-events:none;z-index:31;opacity:0;transition:opacity .5s}
+  #snow-canvas-overlay.show{opacity:1}
+  .screen{max-width:640px;width:100%;text-align:center;animation:fadeIn .7s ease;position:relative;z-index:32}
   @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  .s-title{font-size:clamp(34px,9vw,72px);font-weight:800;letter-spacing:10px;color:#c9a227;
-    text-shadow:0 0 40px #7a0000,0 0 12px #000,0 0 4px #000;margin-bottom:8px;line-height:1.1}
-  .s-sub{font-size:clamp(12px,2.6vw,16px);letter-spacing:6px;color:#8a7a5a;margin-bottom:32px;font-weight:400}
-  .s-head{font-size:clamp(22px,5vw,34px);font-weight:700;letter-spacing:5px;color:#d4b04a;
+  .s-title{font-size:clamp(36px,10vw,80px);font-weight:900;letter-spacing:10px;
+    color:#c9a227;text-shadow:0 0 40px #7a0000,0 0 12px #000,0 0 4px #000;margin-bottom:6px;line-height:1}
+  .s-title.holiday{color:#e84a4a;text-shadow:0 0 40px #a02020,0 0 12px #000,0 0 6px #d4a020}
+  .s-sub{font-size:clamp(11px,2.6vw,15px);letter-spacing:7px;color:#8a7a5a;margin-bottom:30px;font-weight:500}
+  .s-head{font-size:clamp(22px,5.5vw,36px);font-weight:800;letter-spacing:5px;color:#d4b04a;
     text-shadow:0 0 24px rgba(180,30,30,.5),0 0 6px #000;margin-bottom:22px}
-  .s-text{font-size:clamp(15px,3.4vw,19px);line-height:1.8;color:#bfb5a5;min-height:120px;
-    padding:0 8px;margin-bottom:28px;letter-spacing:.3px;text-shadow:0 1px 3px #000}
-  .s-text .cursor{display:inline-block;width:2px;background:#c9a227;animation:blink .7s infinite;margin-left:2px;height:1.1em;vertical-align:middle}
+  .s-text{font-size:clamp(15px,3.5vw,19px);line-height:1.85;color:#c0b6a6;min-height:130px;
+    padding:0 8px;margin-bottom:26px;letter-spacing:.3px;text-shadow:0 1px 3px #000}
+  .s-text .cursor{display:inline-block;width:2px;background:#c9a227;animation:blink .7s infinite;
+    margin-left:2px;height:1.1em;vertical-align:middle}
   @keyframes blink{50%{opacity:0}}
   .s-btn{pointer-events:auto;cursor:pointer;border:2px solid #c9a227;background:rgba(30,15,5,.4);
-    color:#ffd84d;padding:14px 44px;font-size:clamp(14px,3vw,17px);letter-spacing:4px;border-radius:6px;
-    font-weight:700;font-family:inherit;transition:.2s;touch-action:manipulation;
+    color:#ffd84d;padding:14px 44px;font-size:clamp(14px,3.2vw,17px);letter-spacing:4px;border-radius:6px;
+    font-weight:800;font-family:inherit;transition:.2s;touch-action:manipulation;
     box-shadow:0 0 30px rgba(180,140,30,.15)}
   .s-btn:hover,.s-btn:active{background:#c9a227;color:#120a00;box-shadow:0 0 40px #c9a227;transform:scale(1.03)}
   .s-btn.pulse{animation:pulse 1.8s infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 30px rgba(180,140,30,.15)}50%{box-shadow:0 0 50px rgba(220,170,40,.5)}}
-  .s-hint{font-size:13px;color:#6b5f4a;margin-top:24px;letter-spacing:1.5px}
-  .s-hint b{color:#c9a227}
+  @keyframes pulse{0%,100%{box-shadow:0 0 30px rgba(180,140,30,.15)}50%{box-shadow:0 0 50px rgba(220,170,40,.55)}}
+  .s-hint{font-size:12px;color:#6b5f4a;margin-top:22px;letter-spacing:1.5px}
   .win .s-head{color:#5ee07a!important;text-shadow:0 0 24px rgba(30,180,60,.6)!important}
   .lose .s-head{color:#e04a4a!important;text-shadow:0 0 24px rgba(180,20,20,.7)!important}
-  .keyboard-hints{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:18px;font-size:13px;color:#7a6a50}
-  .keyboard-hints span{background:rgba(255,255,255,.06);padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.1)}
-  .keyboard-hints b{color:#ffd84d;margin-right:6px}
+  .hints{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;font-size:12px;color:#8a7a60}
+  .hints span{background:rgba(255,255,255,.06);padding:6px 12px;border-radius:6px;
+    border:1px solid rgba(255,255,255,.1)}
+  .hints b{color:#ffd84d;margin-right:5px}
+  .ornaments{position:absolute;top:0;left:0;right:0;height:40px;pointer-events:none;z-index:33;
+    background:repeating-linear-gradient(90deg,transparent 0 40px,#a02020 40px 42px,transparent 42px 80px)}
+  .ornaments::before{content:'';position:absolute;top:6px;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,#d4a020,#e84a4a,#3aa76d,#d4a020);opacity:.7}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="sanity-overlay"></div>
 <div id="vignette"></div>
+<div id="blood-overlay"></div>
 <div id="crosshair"></div>
 
 <div id="hud">
-  <div>
+  <div id="hud-left">
     <div id="keys-hud">🔑 Кілттер: 0 / 3</div>
-    <div id="stamina-wrap"><div id="stamina-fill"></div></div>
+    <div>
+      <div class="bar-label">ШАРШАУ</div>
+      <div class="bar-wrap"><div class="bar-fill" id="stamina-fill"></div></div>
+    </div>
+    <div>
+      <div class="bar-label">БАТАРЕЯ</div>
+      <div class="bar-wrap"><div class="bar-fill" id="battery-fill"></div></div>
+    </div>
+    <div>
+      <div class="bar-label">АҚЫЛ</div>
+      <div class="bar-wrap"><div class="bar-fill" id="sanity-fill"></div></div>
+    </div>
   </div>
 </div>
 <div id="message"></div>
+<div id="hint"></div>
 
 <div id="joy-base"><div id="joy-knob"></div></div>
 <div id="mobile-btns">
-  <button class="mbtn" id="btn-light">🔦</button>
+  <button class="mbtn off" id="btn-light">🔦</button>
   <button class="mbtn" id="btn-sprint">🏃</button>
+  <button class="mbtn" id="btn-hide">👁️</button>
+  <button class="mbtn" id="btn-throw">🍾<span class="badge" id="bottle-badge">2</span></button>
 </div>
 
 <div id="overlay"></div>
+<div id="snow-canvas-overlay"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -100,21 +141,21 @@
 /* ============================================================
    0. ДЕТЕКТ ЖӘНЕ НЕГІЗГІ БАПТАУЛАР
    ============================================================ */
-const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || 
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
                  (navigator.maxTouchPoints > 0 && window.innerWidth < 900);
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias: !isMobile, powerPreference:'high-performance'});
+const renderer = new THREE.WebGLRenderer({canvas, antialias:!isMobile, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
-if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; }
+if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x03040a);
-scene.fog = new THREE.FogExp2(0x03040a, 0.058);
+scene.background = new THREE.Color(0x03050d);
+scene.fog = new THREE.FogExp2(0x03050d, 0.055);
 
 const camera = new THREE.PerspectiveCamera(74, window.innerWidth/window.innerHeight, 0.05, 120);
 camera.rotation.order = 'YXZ';
@@ -123,7 +164,7 @@ scene.add(camera);
 const clock = new THREE.Clock();
 
 window.addEventListener('resize', ()=>{
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
@@ -150,7 +191,8 @@ function makeTexture(baseColor, variance, size, stains, repeat){
   for (let k=0;k<(stains||0);k++){
     const x=Math.random()*size, y=Math.random()*size, r=Math.random()*size*0.12+4;
     const g=ctx.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,'rgba(0,0,0,0.45)');
+    const dark = Math.random() < 0.7;
+    g.addColorStop(0, dark ? 'rgba(0,0,0,0.5)' : 'rgba(80,0,0,0.5)');
     g.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=g;
     ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
@@ -161,24 +203,29 @@ function makeTexture(baseColor, variance, size, stains, repeat){
   return t;
 }
 
-const wallTex  = makeTexture('#4a4038', 42, 256, 20, [2,1]);
-const floorTex = makeTexture('#2a1e14', 34, 256, 32, [8,8]);
-const ceilTex  = makeTexture('#1a1a22', 18, 128, 12, [6,6]);
-const woodTex  = makeTexture('#3a2416', 30, 128, 15, [1,1]);
+const wallTex  = makeTexture('#42382e', 46, 256, 24, [2,1]);
+const floorTex = makeTexture('#231810', 38, 256, 38, [8,8]);
+const ceilTex  = makeTexture('#14141c', 20, 128, 14, [6,6]);
+const woodTex  = makeTexture('#2e1e10', 34, 128, 20, [1,1]);
+const bloodTex = makeTexture('#3a0a0a', 30, 128, 18, [1,1]);
 
 const wallMat  = new THREE.MeshStandardMaterial({map:wallTex, roughness:0.92, metalness:0.02});
 const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.88, metalness:0.02});
-const ceilMat  = new THREE.MeshStandardMaterial({map:ceilTex, roughness:0.95, metalness:0.0});
+const ceilMat  = new THREE.MeshStandardMaterial({map:ceilTex, roughness:0.95});
 const woodMat  = new THREE.MeshStandardMaterial({map:woodTex, roughness:0.75, metalness:0.05});
-const metalMat = new THREE.MeshStandardMaterial({color:0x444a55, roughness:0.4, metalness:0.8});
 const darkMat  = new THREE.MeshStandardMaterial({color:0x1a1410, roughness:0.95});
+const bloodMat = new THREE.MeshStandardMaterial({map:bloodTex, roughness:0.85, metalness:0.05});
+const whiteMat = new THREE.MeshStandardMaterial({color:0xf0ede8, roughness:0.85});
+const redMat   = new THREE.MeshStandardMaterial({color:0xa81818, roughness:0.6, metalness:0.1});
+const greenMat = new THREE.MeshStandardMaterial({color:0x0e3a1a, roughness:0.85});
+const goldMat  = new THREE.MeshStandardMaterial({color:0xd4a020, roughness:0.3, metalness:0.7, emissive:0x402000, emissiveIntensity:0.4});
 
 /* ============================================================
    2. ЖАРЫҚ
    ============================================================ */
-scene.add(new THREE.AmbientLight(0x18202e, 1.4));
+scene.add(new THREE.AmbientLight(0x141c2e, 1.5));
 
-const moonLight = new THREE.DirectionalLight(0x445577, 0.32);
+const moonLight = new THREE.DirectionalLight(0x334a6a, 0.42);
 moonLight.position.set(8, 14, 5);
 moonLight.castShadow = true;
 moonLight.shadow.mapSize.width = isMobile ? 512 : 1024;
@@ -192,7 +239,6 @@ moonLight.shadow.camera.far = 40;
 moonLight.shadow.bias = -0.0008;
 scene.add(moonLight);
 
-/* Flashlight */
 const flashlight = new THREE.SpotLight(0xfff0c8, 0, 22, Math.PI/5.5, 0.55, 1.4);
 flashlight.position.set(0.25, -0.12, 0.1);
 flashlight.castShadow = !isMobile;
@@ -209,19 +255,24 @@ flashTarget.position.set(0,0,-1);
 camera.add(flashTarget);
 flashlight.target = flashTarget;
 
-/* Room point lights (dim, no shadow) */
-[[-6,-7],[6,-7],[-6,7],[6,7],[0,0]].forEach(p=>{
-  const l = new THREE.PointLight(0x3a4a6a, 0.35, 11, 2);
+/* Бөлме шамдары */
+[[-6,-7,0x2a3a5a],[6,-7,0x2a3a5a],[-6,7,0x2a3a5a],[6,7,0x2a3a5a],[0,0,0x1a2a4a]].forEach(p=>{
+  const l = new THREE.PointLight(p[2], 0.38, 11, 2);
   l.position.set(p[0], 2.7, p[1]);
+  l.userData.baseIntensity = 0.38;
+  l.userData.flickerSpeed = 3 + Math.random()*4;
+  l.userData.flickerPhase = Math.random()*10;
   scene.add(l);
+  flickerLights.push(l);
 });
 
 /* ============================================================
    3. ҮЙ ҚҰРЫЛЫСЫ
    ============================================================ */
-const WALL_T = 0.28;
-const WALL_H = 3.0;
+const WALL_T = 0.28, WALL_H = 3.0;
 const wallBoxes = [];
+const flickerLights = [];
+const wardrobes = [];
 
 function addWall(x1, z1, x2, z2, h){
   h = h || WALL_H;
@@ -241,148 +292,389 @@ function addWall(x1, z1, x2, z2, h){
     wallBoxes.push({minX:x1-WALL_T/2, maxX:x1+WALL_T/2, minZ:Math.min(z1,z2), maxZ:Math.max(z1,z2)});
   }
 }
+function addCollider(minX, maxX, minZ, maxZ){ wallBoxes.push({minX, maxX, minZ, maxZ}); }
 
-function addCollider(minX, maxX, minZ, maxZ){
-  wallBoxes.push({minX, maxX, minZ, maxZ});
-}
-
-/* Еден мен төбе */
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(20.6, 20.6), floorMat);
-floor.rotation.x = -Math.PI/2;
-floor.receiveShadow = true;
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
 scene.add(floor);
-
 const ceil = new THREE.Mesh(new THREE.PlaneGeometry(20.6, 20.6), ceilMat);
-ceil.rotation.x = Math.PI/2;
-ceil.position.y = WALL_H;
+ceil.rotation.x = Math.PI/2; ceil.position.y = WALL_H;
 scene.add(ceil);
 
 /* Сыртқы қабырғалар */
-addWall(-10,-10, 10,-10);      // Солтүстік
-addWall(-10,-10,-10, 10);      // Батыс
-addWall( 10,-10, 10, 10);      // Шығыс
-addWall(-10, 10,  7, 10);      // Оңтүстік сол жақ
-addWall(  9, 10, 10, 10);      // Оңтүстік оң жақ (есік арасы 7-9)
+addWall(-10,-10, 10,-10);
+addWall(-10,-10,-10, 10);
+addWall( 10,-10, 10, 10);
+addWall(-10, 10,  7, 10);
+addWall(  9, 10, 10, 10);
 
-/* Ішкі қабырғалар — коридор z=-3..3 */
-// z=-3 қабырғасы (жоғарғы бөлмелер мен коридор арасы)
-addWall(-10,-3, -8,-3);
-addWall( -6,-3,  4,-3);
-addWall(  6,-3, 10,-3);
-// z=3 қабырғасы (төменгі бөлмелер мен коридор арасы)
-addWall(-10, 3, -8, 3);
-addWall( -6, 3,  4, 3);
-addWall(  6, 3, 10, 3);
-// x=0 (жоғарғы бөлмелер арасы)
+/* Ішкі қабырғалар */
+addWall(-10,-3, -8,-3); addWall(-6,-3, 4,-3); addWall(6,-3, 10,-3);
+addWall(-10, 3, -8, 3); addWall(-6, 3, 4, 3); addWall(6, 3, 10, 3);
 addWall(0,-10, 0,-3);
-// x=0 (төменгі бөлмелер арасы)
 addWall(0, 3, 0, 10);
 
 /* Шығыс есік */
-const doorMat = new THREE.MeshStandardMaterial({color:0x3a2416, roughness:0.7, emissive:0x000000, emissiveIntensity:0});
+const doorMat = new THREE.MeshStandardMaterial({color:0x2e1e10, roughness:0.7, emissive:0x000000, emissiveIntensity:0});
 const door = new THREE.Mesh(new THREE.BoxGeometry(2, WALL_H, 0.26), doorMat);
 door.position.set(8, WALL_H/2, 10);
 door.castShadow = true;
 scene.add(door);
 addCollider(7, 9, 9.87, 10.13);
 
-/* Жиһаз бен безендіру */
+/* Есікке желмен безендіру */
+function makeWreath(x, y, z, rotY){
+  const wreath = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 10, 24), greenMat);
+  wreath.add(ring);
+  for (let i=0;i<8;i++){
+    const a = (i/8) * Math.PI * 2;
+    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), redMat);
+    berry.position.set(Math.cos(a)*0.38, Math.sin(a)*0.38, 0.02);
+    wreath.add(berry);
+  }
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 14), redMat);
+  bow.position.set(0, 0.38, 0.05);
+  wreath.add(bow);
+  wreath.position.set(x, y, z);
+  wreath.rotation.y = rotY;
+  scene.add(wreath);
+}
+makeWreath(8, 1.6, 10.16, 0);
+
+/* ============================================================
+   4. ЖИҺАЗ
+   ============================================================ */
 function addBox(x, y, z, w, h, d, mat, collide){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
   m.position.set(x,y,z);
-  m.castShadow = true;
-  m.receiveShadow = true;
+  m.castShadow = true; m.receiveShadow = true;
   scene.add(m);
   if (collide) addCollider(x-w/2, x+w/2, z-d/2, z+d/2);
   return m;
 }
 
-/* TL — Жатын бөлме (x:-10..0, z:-10..-3) */
-const bed = addBox(-7, 0.35, -7.5, 2.2, 0.7, 3.2, woodMat, true);
-const pillow = addBox(-7, 0.8, -8.6, 1.6, 0.25, 0.7, new THREE.MeshStandardMaterial({color:0x8a7a6a, roughness:0.9}), false);
-const nightstand = addBox(-4.7, 0.4, -8, 0.8, 0.8, 0.8, woodMat, true);
-const wardrobe = addBox(-9.2, 1.1, -5, 1.2, 2.2, 1.6, woodMat, true);
+/* TL — Жатын бөлме */
+addBox(-7, 0.35, -7.5, 2.2, 0.7, 3.2, woodMat, true);
+addBox(-7, 0.8, -8.6, 1.6, 0.25, 0.7, whiteMat, false);
+addBox(-4.7, 0.4, -8, 0.8, 0.8, 0.8, woodMat, true);
 
-/* TR — Ас үй (x:0..10, z:-10..-3) */
-const table = addBox(6.5, 0.75, -7, 2.4, 0.12, 1.4, woodMat, true);
-const tblLegs = [[-1,1],[-1,-1],[1,1],[1,-1]].map(([dx,dz])=>
-  addBox(6.5+dx*1.05, 0.35, -7+dz*0.55, 0.15, 0.7, 0.15, darkMat, false)
-);
-addBox(5.2, 0.5, -5.5, 0.6, 0.1, 0.6, woodMat, true); // орындық
+/* Гардероб (TL) — жасыру нүктесі */
+const wardrobeTL = addBox(-9.2, 1.1, -5, 1.2, 2.2, 1.6, woodMat, true);
+wardrobes.push({x:-9.2, z:-5, y:1.1, mesh:wardrobeTL});
+
+/* TR — Ас үй */
+addBox(6.5, 0.75, -7, 2.4, 0.12, 1.4, woodMat, true);
+[[-1,1],[-1,-1],[1,1],[1,-1]].forEach(([dx,dz])=>addBox(6.5+dx*1.05, 0.35, -7+dz*0.55, 0.15, 0.7, 0.15, darkMat, false));
+addBox(5.2, 0.5, -5.5, 0.6, 0.1, 0.6, woodMat, true);
 addBox(7.8, 0.5, -5.5, 0.6, 0.1, 0.6, woodMat, true);
-addBox(6.5, 0.5, -8.5, 0.6, 0.1, 0.6, woodMat, true);
-const counter = addBox(9.2, 0.45, -7, 1.2, 0.9, 3.0, woodMat, true);
+addBox(9.2, 0.45, -7, 1.2, 0.9, 3.0, woodMat, true);
 
-/* BL — Қонақ бөлме (x:-10..0, z:3..10) */
-const sofa = addBox(-7, 0.4, 7, 3.0, 0.8, 1.2, new THREE.MeshStandardMaterial({color:0x5a3020, roughness:0.9}), true);
-const sofaBack = addBox(-7, 0.9, 7.65, 3.0, 0.9, 0.25, new THREE.MeshStandardMaterial({color:0x4a2518, roughness:0.9}), false);
-const coffeeTable = addBox(-7, 0.4, 5, 1.6, 0.08, 0.9, woodMat, true);
-// TV
-addBox(-7, 1.6, 9.7, 1.8, 1.0, 0.15, new THREE.MeshStandardMaterial({color:0x0a0a10, roughness:0.3, metalness:0.5}), false);
+/* BL — Қонақ бөлме */
+addBox(-7, 0.4, 7, 3.0, 0.8, 1.2, new THREE.MeshStandardMaterial({color:0x4a2818, roughness:0.9}), true);
+addBox(-7, 0.9, 7.65, 3.0, 0.9, 0.25, new THREE.MeshStandardMaterial({color:0x3a1e10, roughness:0.9}), false);
+addBox(-7, 0.4, 5, 1.6, 0.08, 0.9, woodMat, true);
 
-/* BR — Қойма (x:0..10, z:3..10) */
-const shelf = addBox(8.5, 1.1, 6.5, 1.4, 2.2, 2.5, woodMat, true);
+/* Гардероб (BL) */
+const wardrobeBL = addBox(-9.2, 1.1, 8.5, 1.2, 2.2, 1.6, woodMat, true);
+wardrobes.push({x:-9.2, z:8.5, y:1.1, mesh:wardrobeBL});
+
+/* BR — Қойма */
+addBox(8.5, 1.1, 6.5, 1.4, 2.2, 2.5, woodMat, true);
 addBox(5.5, 0.5, 8.5, 1.2, 1.0, 1.2, woodMat, true);
 addBox(3.5, 0.4, 9, 0.8, 0.8, 0.8, woodMat, true);
 
-/* Коридор жиһазы */
-addBox(-9, 0.55, 0, 1.0, 1.1, 0.5, woodMat, true); // кішкентай үстел
+/* Коридор */
+addBox(-9, 0.55, 0, 1.0, 1.1, 0.5, woodMat, true);
 addBox(9, 0.55, -1, 1.0, 1.1, 0.5, woodMat, true);
-// Кілем
-const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2), 
-  new THREE.MeshStandardMaterial({color:0x5a1a1a, roughness:0.95}));
-rug.rotation.x = -Math.PI/2;
-rug.position.set(0, 0.01, 0);
-rug.receiveShadow = true;
+
+/* Кілем */
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2),
+  new THREE.MeshStandardMaterial({color:0x4a1010, roughness:0.95}));
+rug.rotation.x = -Math.PI/2; rug.position.set(0, 0.01, 0); rug.receiveShadow = true;
 scene.add(rug);
 
-/* Суреттер */
-function makePainting(w, h){
+/* ============================================================
+   5. 🎄 ЖАҢА ЖЫЛ БЕЗЕНДІРУЛЕРІ
+   ============================================================ */
+
+/* --- ШЫРША --- */
+const treeGroup = new THREE.Group();
+const treePos = {x:-6, z:9};
+
+for (let i=0;i<4;i++){
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(1.05 - i*0.22, 0.95, 10),
+    new THREE.MeshStandardMaterial({color:0x0a2812, roughness:0.88, metalness:0.05})
+  );
+  cone.position.y = 1.0 + i*0.62;
+  cone.castShadow = true;
+  treeGroup.add(cone);
+}
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.7, 8), darkMat);
+trunk.position.y = 0.35;
+treeGroup.add(trunk);
+
+/* Жұлдыз */
+const star = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.20),
+  new THREE.MeshStandardMaterial({color:0xffcc00, emissive:0xffaa00, emissiveIntensity:2.2, metalness:0.5, roughness:0.3})
+);
+star.position.y = 3.35;
+treeGroup.add(star);
+const starLight = new THREE.PointLight(0xffcc00, 0.8, 4, 2);
+starLight.position.y = 3.35;
+treeGroup.add(starLight);
+
+/* Ойыншықтар мен шамдар */
+const treeLightColors = [0xff2222, 0x22ff44, 0x2244ff, 0xffaa00, 0xff22aa];
+const treeOrnamentColors = [0xa81818, 0xd4a020, 0x1a6a30, 0x8a1a8a, 0xd0d0d0];
+for (let i=0;i<24;i++){
+  const a = (i/24) * Math.PI * 4;
+  const h = (i/24) * 3.0;
+  const r = 0.9 - h*0.24;
+  const c = treeLightColors[i%treeLightColors.length];
+  const light = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 8, 8),
+    new THREE.MeshBasicMaterial({color:c})
+  );
+  light.position.set(Math.cos(a)*r, 1.1 + h, Math.sin(a)*r);
+  treeGroup.add(light);
+  light.userData.phase = i * 0.5;
+}
+
+/* Шыңғыртпа ойыншықтар */
+for (let i=0;i<14;i++){
+  const a = Math.random() * Math.PI * 2;
+  const h = 0.9 + Math.random() * 2.3;
+  const r = (0.9 - (h-0.9)*0.24) * (0.7 + Math.random()*0.3);
+  const c = treeOrnamentColors[Math.floor(Math.random()*treeOrnamentColors.length)];
+  const orn = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 10, 10),
+    new THREE.MeshStandardMaterial({color:c, metalness:0.7, roughness:0.25, emissive:c, emissiveIntensity:0.15})
+  );
+  orn.position.set(Math.cos(a)*r, h, Math.sin(a)*r);
+  treeGroup.add(orn);
+}
+
+/* 2 шынайы жарық */
+const treeL1 = new THREE.PointLight(0xff4444, 0.6, 3.5, 2);
+treeL1.position.set(0.6, 2.0, 0.3);
+treeGroup.add(treeL1);
+const treeL2 = new THREE.PointLight(0xffcc22, 0.6, 3.5, 2);
+treeL2.position.set(-0.6, 1.5, -0.3);
+treeGroup.add(treeL2);
+
+treeGroup.position.set(treePos.x, 0, treePos.z);
+scene.add(treeGroup);
+addCollider(treePos.x-1.0, treePos.x+1.0, treePos.z-1.0, treePos.z+1.0);
+
+/* --- СЫЙЛЫҚТАР --- */
+function makePresent(x, z, w, h, d, color){
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({color, roughness:0.65, metalness:0.1})
+  );
+  box.position.set(x, h/2, z);
+  box.castShadow = true;
+  scene.add(box);
+  // Лента
+  const ribbonMat = new THREE.MeshStandardMaterial({color:0xd4a020, metalness:0.6, roughness:0.3, emissive:0x302000, emissiveIntensity:0.3});
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(w+0.01, h+0.01, 0.06), ribbonMat);
+  r1.position.set(x, h/2, z);
+  scene.add(r1);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, h+0.01, d+0.01), ribbonMat);
+  r2.position.set(x, h/2, z);
+  scene.add(r2);
+  return box;
+}
+makePresent(-7.2, 8.2, 0.55, 0.5, 0.55, 0xa81818);
+makePresent(-7.0, 8.3, 0.45, 0.6, 0.45, 0x1a6a30);
+makePresent(-7.4, 8.4, 0.4, 0.35, 0.4, 0xd4a020);
+makePresent(-6.8, 8.5, 0.5, 0.42, 0.5, 0x8a1a8a);
+
+/* --- КАМИН --- */
+function buildFireplace(x, z, rotY){
+  const g = new THREE.Group();
+  // Негіз
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.6, 0.5),
+    new THREE.MeshStandardMaterial({color:0x2a2018, roughness:0.95})
+  );
+  base.position.y = 0.8;
+  base.castShadow = true;
+  g.add(base);
+  // Ошақ (қараңғы)
+  const hearth = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 1.0, 0.1),
+    new THREE.MeshBasicMaterial({color:0x0a0303})
+  );
+  hearth.position.set(0, 0.65, 0.26);
+  g.add(hearth);
+  // Мантел
+  const mantel = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.18, 0.6),
+    new THREE.MeshStandardMaterial({color:0x3a2818, roughness:0.85})
+  );
+  mantel.position.set(0, 1.65, 0.05);
+  mantel.castShadow = true;
+  g.add(mantel);
+  // От жарығы
+  const fireLight = new THREE.PointLight(0xff6622, 1.2, 5, 2);
+  fireLight.position.set(0, 0.7, 0.3);
+  fireLight.userData.baseIntensity = 1.2;
+  fireLight.userData.flickerSpeed = 8;
+  fireLight.userData.flickerPhase = 0;
+  g.add(fireLight);
+  flickerLights.push(fireLight);
+  // От бөлшектері
+  const fireParticles = [];
+  for (let i=0;i<14;i++){
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 0.14),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color().setHSL(0.06 + Math.random()*0.05, 1, 0.55),
+        transparent:true, opacity:0.85, depthWrite:false, blending:THREE.AdditiveBlending,
+        side:THREE.DoubleSide
+      })
+    );
+    p.position.set((Math.random()-0.5)*0.5, 0.15, 0.28);
+    p.userData.vel = 0.35 + Math.random()*0.4;
+    p.userData.life = Math.random();
+    p.userData.maxLife = 0.6 + Math.random()*0.5;
+    g.add(p);
+    fireParticles.push(p);
+  }
+  // Бөренелер
+  const logMat = new THREE.MeshStandardMaterial({color:0x1e1008, roughness:0.95});
+  for (let i=0;i<3;i++){
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 6), logMat);
+    log.rotation.z = Math.PI/2;
+    log.rotation.y = (Math.random()-0.5)*0.5;
+    log.position.set((Math.random()-0.5)*0.3, 0.15 + i*0.05, 0.28);
+    g.add(log);
+  }
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY || 0;
+  scene.add(g);
+  return {group:g, particles:fireParticles};
+}
+
+const fireplace = buildFireplace(-3, 3.32, 0);
+addCollider(-4.3, -1.7, 3.06, 3.6);
+
+/* Балалар шұлығы (камин үстінде) */
+function makeStocking(x, y, z, color){
+  const sock = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.13, 0.32, 8),
+    new THREE.MeshStandardMaterial({color, roughness:0.85})
+  );
+  sock.add(body);
+  const foot = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.13, 0.26),
+    new THREE.MeshStandardMaterial({color, roughness:0.85})
+  );
+  foot.position.set(0, -0.16, 0.06);
+  sock.add(foot);
+  const cuff = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 0.08, 8),
+    whiteMat
+  );
+  cuff.position.y = 0.16;
+  sock.add(cuff);
+  sock.position.set(x, y, z);
+  scene.add(sock);
+}
+makeStocking(-3.7, 1.95, 3.35, 0xa81818);
+makeStocking(-3.3, 1.95, 3.35, 0x1a6a30);
+makeStocking(-2.9, 1.95, 3.35, 0xa81818);
+makeStocking(-2.5, 1.95, 3.35, 0xd4a020);
+
+/* --- ГИРЛЯНДА ҚАБЫРҒАЛАРДА --- */
+function makeGarland(x1, z1, x2, z2, y){
+  const group = new THREE.Group();
+  const n = 20;
+  for (let i=0;i<n;i++){
+    const t = i/(n-1);
+    const x = x1 + (x2-x1)*t;
+    const z = z1 + (z2-z1)*t;
+    const sy = y + Math.sin(t*Math.PI*3) * 0.06;
+    const color = treeLightColors[i % treeLightColors.length];
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 6, 6),
+      new THREE.MeshBasicMaterial({color})
+    );
+    bulb.position.set(x, sy, z);
+    bulb.userData.phase = i * 0.6;
+    group.add(bulb);
+  }
+  scene.add(group);
+  return group;
+}
+const garland1 = makeGarland(-9.8, -5, -4, -5, 2.5);
+const garland2 = makeGarland(4.5, -5, 9.8, -5, 2.5);
+
+/* --- ҚАН ДАҚТАРЫ --- */
+function addBloodSplat(x, y, z, rotY, scale){
+  const splat = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.6, 0.8),
+    bloodMat
+  );
+  splat.position.set(x, y, z);
+  splat.rotation.y = rotY;
+  splat.scale.setScalar(scale || 1);
+  scene.add(splat);
+}
+addBloodSplat(-9.85, 1.8, -6, Math.PI/2, 1.2);
+addBloodSplat(9.85, 1.6, 5.5, -Math.PI/2, 0.9);
+addBloodSplat(-3.5, 2.4, 3.85, 0, 1.4);
+addBloodSplat(9.85, 2.2, -6, -Math.PI/2, 1.0);
+
+/* --- СУРЕТТЕР --- */
+function makePainting(){
   const cv = document.createElement('canvas');
   cv.width = 96; cv.height = 128;
   const ctx = cv.getContext('2d');
-  const hue = Math.random()*360;
-  ctx.fillStyle = `hsl(${hue},20%,12%)`;
-  ctx.fillRect(0,0,96,128);
-  ctx.fillStyle = `hsl(${hue},35%,25%)`;
-  ctx.fillRect(6,6,84,116);
-  // портрет
-  ctx.fillStyle = '#0a0505';
-  ctx.fillRect(15,15,66,100);
-  ctx.fillStyle = `hsl(${hue+30},30%,35%)`;
-  ctx.beginPath();
-  ctx.ellipse(48, 68, 20, 26, 0, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = '#bba890';
-  ctx.beginPath();
-  ctx.ellipse(48, 52, 13, 16, 0, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = '#300';
-  ctx.beginPath();
-  ctx.arc(43, 50, 2.2, 0, 7);
-  ctx.arc(53, 50, 2.2, 0, 7);
-  ctx.fill();
+  ctx.fillStyle = '#0a0404'; ctx.fillRect(0,0,96,128);
+  ctx.fillStyle = '#1a0a0a'; ctx.fillRect(6,6,84,116);
+  ctx.fillStyle = '#050202'; ctx.fillRect(15,15,66,100);
+  ctx.fillStyle = '#3a2818';
+  ctx.beginPath(); ctx.ellipse(48, 68, 22, 28, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#a89080';
+  ctx.beginPath(); ctx.ellipse(48, 52, 14, 17, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#a01818';
+  ctx.beginPath(); ctx.arc(43, 50, 2.5, 0, 7); ctx.arc(53, 50, 2.5, 0, 7); ctx.fill();
   const tex = new THREE.CanvasTexture(cv);
-  const mat = new THREE.MeshStandardMaterial({map:tex, roughness:0.85});
-  return new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat);
+  const mat = new THREE.MeshStandardMaterial({map:tex, roughness:0.85, emissive:0x1a0a0a, emissiveIntensity:0.3});
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), mat);
 }
-
-// Суреттерді қабырғаларға ілу
-function placePainting(x, y, z, rotY){
-  const p = makePainting(1.0, 1.4);
-  p.position.set(x, y, z);
-  p.rotation.y = rotY;
-  scene.add(p);
-}
-placePainting(-9.85, 1.9, -7, Math.PI/2);   // TL батыс
-placePainting(-9.85, 1.9, 6, Math.PI/2);    // BL батыс
-placePainting(9.85, 1.9, 6, -Math.PI/2);    // BR шығыс
-placePainting(-4, 1.9, 9.85, Math.PI);      // BL оңтүстік
+const p1 = makePainting(); p1.position.set(-9.85, 1.9, -7); p1.rotation.y = Math.PI/2; scene.add(p1);
+const p2 = makePainting(); p2.position.set(9.85, 1.9, -6); p2.rotation.y = -Math.PI/2; scene.add(p2);
+const p3 = makePainting(); p3.position.set(-4, 1.9, 9.85); p3.rotation.y = Math.PI; scene.add(p3);
 
 /* ============================================================
-   4. ШАҢ БӨЛШЕКТЕРІ
+   6. ҚАР + ШАҢ БӨЛШЕКТЕРІ
    ============================================================ */
-const dustCount = isMobile ? 180 : 420;
+const snowCount = isMobile ? 260 : 520;
+const snowGeo = new THREE.BufferGeometry();
+const snowPos = new Float32Array(snowCount * 3);
+const snowSpeed = new Float32Array(snowCount);
+for (let i=0;i<snowCount;i++){
+  snowPos[i*3]   = (Math.random()-0.5)*20;
+  snowPos[i*3+1] = Math.random()*3;
+  snowPos[i*3+2] = (Math.random()-0.5)*20;
+  snowSpeed[i]   = 0.15 + Math.random()*0.35;
+}
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowMat = new THREE.PointsMaterial({
+  color:0xffffff, size:0.055, transparent:true, opacity:0.75,
+  depthWrite:false, blending:THREE.AdditiveBlending
+});
+const snow = new THREE.Points(snowGeo, snowMat);
+scene.add(snow);
+
+const dustCount = isMobile ? 150 : 340;
 const dustGeo = new THREE.BufferGeometry();
 const dustPos = new Float32Array(dustCount * 3);
 const dustVel = new Float32Array(dustCount * 3);
@@ -400,7 +692,7 @@ const dust = new THREE.Points(dustGeo, dustMat);
 scene.add(dust);
 
 /* ============================================================
-   5. КОЛЛИЗИЯ
+   7. КОЛЛИЗИЯ + A* ЖОЛ ІЗДЕУ
    ============================================================ */
 const PLAYER_R = 0.32;
 function collides(x, z, r){
@@ -411,9 +703,6 @@ function collides(x, z, r){
   return false;
 }
 
-/* ============================================================
-   6. A* ЖОЛ ІЗДЕУ
-   ============================================================ */
 const CELL = 0.5, GW = 40, GH = 40, ORIGIN = -10;
 const blocked = new Uint8Array(GW*GH);
 const gS = new Float32Array(GW*GH);
@@ -422,7 +711,6 @@ const cameA = new Int32Array(GW*GH);
 const closedA = new Uint8Array(GW*GH);
 const openA = new Uint8Array(GW*GH);
 const DIRS8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-
 function toCell(v){ return Math.max(0, Math.min(GW-1, Math.floor((v-ORIGIN)/CELL))); }
 function buildGrid(){
   for (let i=0;i<GW;i++) for (let j=0;j<GH;j++){
@@ -444,13 +732,11 @@ function findPath(sx, sz, tx, tz){
   if (blocked[goalIdx]){
     let best=-1, bd=Infinity;
     for (let i=0;i<GW;i++) for (let j=0;j<GH;j++){
-      const k=i*GH+j;
-      if (blocked[k]) continue;
+      const k=i*GH+j; if (blocked[k]) continue;
       const d=(i-gi)*(i-gi)+(j-gj)*(j-gj);
       if (d<bd){bd=d;best=k;}
     }
-    if (best<0) return null;
-    goalIdx = best;
+    if (best<0) return null; goalIdx = best;
   }
   if (startIdx === goalIdx) return [];
   gS.fill(Infinity); fS.fill(Infinity); cameA.fill(-1);
@@ -463,8 +749,7 @@ function findPath(sx, sz, tx, tz){
     const cur = open.splice(bi,1)[0];
     openA[cur]=0;
     if (cur === goalIdx){
-      const cells=[];
-      let c=cur;
+      const cells=[]; let c=cur;
       while (c!==-1){ cells.push(c); if (c===startIdx) break; c=cameA[c]; }
       cells.reverse();
       const pts=[];
@@ -498,37 +783,33 @@ function findPath(sx, sz, tx, tz){
 }
 
 /* ============================================================
-   7. ОЙЫНШЫ + КІРІС БАСҚАРУ
+   8. ОЙЫНШЫ
    ============================================================ */
 const player = {
   pos: new THREE.Vector3(0, 1.62, 0),
-  yaw: Math.PI,
-  pitch: 0,
-  bob: 0
+  yaw: Math.PI, pitch: 0, bob: 0
 };
 
 const keysDown = {};
 let flashlightOn = false;
-let stamina = 100;
-const STAMINA_MAX = 100;
-const STAMINA_DRAIN = 28;
-const STAMINA_REGEN = 18;
-
-/* Кіріс векторлары (клавиатура + джойстик) */
-const input = {
-  mx: 0, mz: 0,
-  sprint: false,
-  dx: 0, dy: 0 // look delta
-};
+let stamina = 100, battery = 100, sanity = 100;
+let bottles = 2;
+let hiding = false, hidingWardrobe = null;
+let eCooldown = 0;
+let qCooldown = 0;
 
 window.addEventListener('keydown', e=>{
   keysDown[e.code] = true;
   if (e.code === 'KeyF' && state === 'playing') toggleFlashlight();
   if (e.code === 'Escape' && state === 'playing') pauseGame();
+  if (e.code === 'KeyQ' && state === 'playing') throwBottle();
+  if (e.code === 'KeyE' && state === 'playing' && eCooldown <= 0) {
+    eCooldown = 0.4;
+    toggleHide();
+  }
 });
 window.addEventListener('keyup', e=>{ keysDown[e.code] = false; });
 
-/* Тінтуір */
 document.addEventListener('mousemove', e=>{
   if (document.pointerLockElement !== canvas) return;
   player.yaw   -= e.movementX * 0.0022;
@@ -537,69 +818,53 @@ document.addEventListener('mousemove', e=>{
 });
 
 /* ============================================================
-   8. МОБИЛЬДІ БАСҚАРУ
+   9. МОБИЛЬДІ БАСҚАРУ
    ============================================================ */
 const joyBase = document.getElementById('joy-base');
 const joyKnob = document.getElementById('joy-knob');
 const mobileBtns = document.getElementById('mobile-btns');
-let joyTouchId = null;
+let joyTouchId = null, lookTouchId = null;
 let joyCenter = {x:0, y:0};
-let lookTouchId = null;
 let lookLast = {x:0, y:0};
 let joyVec = {x:0, y:0};
 const JOY_RADIUS = 60;
-
-if (isMobile) mobileBtns.style.display = 'flex';
+if (isMobile) mobileBtns.style.display = 'grid';
 
 function showJoystick(x, y){
   joyBase.style.display = 'block';
-  joyBase.style.left = x + 'px';
-  joyBase.style.top = y + 'px';
+  joyBase.style.left = x + 'px'; joyBase.style.top = y + 'px';
   joyKnob.style.transform = 'translate(-50%,-50%)';
 }
-
 function hideJoystick(){
   joyBase.style.display = 'none';
   joyVec.x = 0; joyVec.y = 0;
   joyKnob.style.transform = 'translate(-50%,-50%)';
 }
-
 canvas.addEventListener('touchstart', e=>{
   if (state !== 'playing') return;
   for (const t of e.changedTouches){
     if (t.clientX < window.innerWidth * 0.45 && joyTouchId === null){
-      joyTouchId = t.identifier;
-      joyCenter.x = t.clientX;
-      joyCenter.y = t.clientY;
+      joyTouchId = t.identifier; joyCenter.x = t.clientX; joyCenter.y = t.clientY;
       showJoystick(t.clientX, t.clientY);
     } else if (t.clientX >= window.innerWidth * 0.45 && lookTouchId === null){
       lookTouchId = t.identifier;
-      lookLast.x = t.clientX;
-      lookLast.y = t.clientY;
+      lookLast.x = t.clientX; lookLast.y = t.clientY;
     }
   }
   e.preventDefault();
 }, {passive:false});
-
 canvas.addEventListener('touchmove', e=>{
   if (state !== 'playing') return;
   for (const t of e.changedTouches){
     if (t.identifier === joyTouchId){
-      let dx = t.clientX - joyCenter.x;
-      let dy = t.clientY - joyCenter.y;
+      let dx = t.clientX - joyCenter.x, dy = t.clientY - joyCenter.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > JOY_RADIUS){
-        dx = dx/dist*JOY_RADIUS;
-        dy = dy/dist*JOY_RADIUS;
-      }
+      if (dist > JOY_RADIUS){ dx = dx/dist*JOY_RADIUS; dy = dy/dist*JOY_RADIUS; }
       joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      joyVec.x = dx / JOY_RADIUS;
-      joyVec.y = dy / JOY_RADIUS;
+      joyVec.x = dx / JOY_RADIUS; joyVec.y = dy / JOY_RADIUS;
     } else if (t.identifier === lookTouchId){
-      const dx = t.clientX - lookLast.x;
-      const dy = t.clientY - lookLast.y;
-      lookLast.x = t.clientX;
-      lookLast.y = t.clientY;
+      const dx = t.clientX - lookLast.x, dy = t.clientY - lookLast.y;
+      lookLast.x = t.clientX; lookLast.y = t.clientY;
       player.yaw   -= dx * 0.006;
       player.pitch -= dy * 0.006;
       player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
@@ -607,7 +872,6 @@ canvas.addEventListener('touchmove', e=>{
   }
   e.preventDefault();
 }, {passive:false});
-
 canvas.addEventListener('touchend', e=>{
   for (const t of e.changedTouches){
     if (t.identifier === joyTouchId){ joyTouchId = null; hideJoystick(); }
@@ -616,10 +880,6 @@ canvas.addEventListener('touchend', e=>{
   e.preventDefault();
 }, {passive:false});
 
-/* Мобильді батырмалар */
-const btnLight = document.getElementById('btn-light');
-const btnSprint = document.getElementById('btn-sprint');
-
 function bindButton(el, onDown, onUp){
   el.addEventListener('touchstart', e=>{ e.preventDefault(); el.classList.add('active'); onDown(); }, {passive:false});
   el.addEventListener('touchend', e=>{ e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); }, {passive:false});
@@ -627,69 +887,54 @@ function bindButton(el, onDown, onUp){
   el.addEventListener('mousedown', e=>{ e.preventDefault(); el.classList.add('active'); onDown(); });
   el.addEventListener('mouseup', e=>{ e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); });
 }
+bindButton(document.getElementById('btn-light'), ()=>{ if (state==='playing') toggleFlashlight(); });
+bindButton(document.getElementById('btn-sprint'), ()=>{ input.sprintMobile = true; }, ()=>{ input.sprintMobile = false; });
+bindButton(document.getElementById('btn-hide'), ()=>{ if (state==='playing' && eCooldown<=0){ eCooldown=0.4; toggleHide(); } });
+bindButton(document.getElementById('btn-throw'), ()=>{ if (state==='playing' && qCooldown<=0){ qCooldown=0.5; throwBottle(); } });
 
-bindButton(btnLight, ()=>{ if (state==='playing') toggleFlashlight(); });
-bindButton(btnSprint, ()=>{ input.sprintMobile = true; }, ()=>{ input.sprintMobile = false; });
+const input = { sprintMobile: false };
 
 /* ============================================================
-   9. ОЙЫНШЫ ҚОЗҒАЛЫСЫ
+   10. ОЙЫНШЫ ҚОЗҒАЛЫСЫ
    ============================================================ */
 function updatePlayer(dt){
-  let ix = 0, iz = 0;
+  if (eCooldown > 0) eCooldown -= dt;
+  if (qCooldown > 0) qCooldown -= dt;
 
+  if (hiding) {
+    updateHidden(dt);
+    return;
+  }
+
+  let ix = 0, iz = 0;
   if (keysDown['KeyW'] || keysDown['ArrowUp'])    iz += 1;
   if (keysDown['KeyS'] || keysDown['ArrowDown'])  iz -= 1;
   if (keysDown['KeyA'] || keysDown['ArrowLeft'])  ix -= 1;
   if (keysDown['KeyD'] || keysDown['ArrowRight']) ix += 1;
-
-  // Mobile joystick
-  if (joyVec.x !== 0 || joyVec.y !== 0){
-    ix += joyVec.x;
-    iz -= joyVec.y;
-  }
-
+  if (joyVec.x !== 0 || joyVec.y !== 0){ ix += joyVec.x; iz -= joyVec.y; }
   const len = Math.hypot(ix, iz);
   if (len > 0){ ix /= len; iz /= len; }
 
   const wantSprint = (keysDown['ShiftLeft'] || keysDown['ShiftRight'] || input.sprintMobile) && len > 0;
-  const canSprint = stamina > 5;
-  const sprinting = wantSprint && canSprint;
+  const sprinting = wantSprint && stamina > 5;
 
-  // Stamina
-  if (sprinting) {
-    stamina = Math.max(0, stamina - STAMINA_DRAIN * dt);
-  } else {
-    stamina = Math.min(STAMINA_MAX, stamina + STAMINA_REGEN * dt);
-  }
-  input.sprint = sprinting;
+  if (sprinting) stamina = Math.max(0, stamina - 28 * dt);
+  else stamina = Math.min(100, stamina + 18 * dt);
   document.getElementById('stamina-fill').style.width = stamina + '%';
-  document.getElementById('stamina-fill').style.background = 
+  document.getElementById('stamina-fill').style.background =
     stamina < 25 ? 'linear-gradient(90deg,#a73a3a,#e87e7e)' : 'linear-gradient(90deg,#3aa76d,#7ee8a2)';
 
   const speed = sprinting ? 6.0 : 3.6;
-
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
-  // forward = (-sin, -cos), right = (cos, -sin)
   const vx = (-sy * iz + cy * ix) * speed;
   const vz = (-cy * iz - sy * ix) * speed;
+  const nx = player.pos.x + vx * dt, nz = player.pos.z + vz * dt;
+  if (!collides(nx, nz, PLAYER_R)){ player.pos.x = nx; player.pos.z = nz; }
+  else if (!collides(nx, player.pos.z, PLAYER_R)) player.pos.x = nx;
+  else if (!collides(player.pos.x, nz, PLAYER_R)) player.pos.z = nz;
 
-  const nx = player.pos.x + vx * dt;
-  const nz = player.pos.z + vz * dt;
-
-  if (!collides(nx, nz, PLAYER_R)){
-    player.pos.x = nx; player.pos.z = nz;
-  } else if (!collides(nx, player.pos.z, PLAYER_R)){
-    player.pos.x = nx;
-  } else if (!collides(player.pos.x, nz, PLAYER_R)){
-    player.pos.z = nz;
-  }
-
-  // Бас тербелісі
-  if (len > 0){
-    player.bob += dt * (sprinting ? 13 : 8);
-  } else {
-    player.bob += dt * 2;
-  }
+  if (len > 0) player.bob += dt * (sprinting ? 13 : 8);
+  else player.bob += dt * 2;
   const bobAmt = len > 0 ? (sprinting ? 0.07 : 0.045) : 0.008;
   const bobY = Math.sin(player.bob) * bobAmt;
   const bobX = Math.cos(player.bob * 0.5) * bobAmt * 0.5;
@@ -698,62 +943,183 @@ function updatePlayer(dt){
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 
-  // Аяқ дыбысы
-  if (len > 0 && sprinting) playFootstep(dt);
-  else if (len > 0) playFootstep(dt, true);
+  if (len > 0) playFootstep(dt, !sprinting);
+
+  /* Wardrobe proximity */
+  let near = null;
+  for (const w of wardrobes){
+    const dx = player.pos.x - w.x, dz = player.pos.z - w.z;
+    if (Math.hypot(dx, dz) < 1.4) { near = w; break; }
+  }
+  if (near) showHint(isMobile ? '👁️ Жасыру' : 'E: Жасыру');
+  else hideHint();
+}
+
+function toggleHide(){
+  if (hiding) {
+    // шығу
+    hiding = false;
+    hidingWardrobe = null;
+    document.getElementById('sanity-overlay').style.opacity = 0;
+    hideHint();
+    return;
+  }
+  for (const w of wardrobes){
+    const dx = player.pos.x - w.x, dz = player.pos.z - w.z;
+    if (Math.hypot(dx, dz) < 1.4){
+      hiding = true;
+      hidingWardrobe = w;
+      player.pos.x = w.x + 0.05;
+      player.pos.z = w.z;
+      showMessage('Жасырындың... Тыныш бол.', 2);
+      tone(180, 0.2, 'sine', 0.15);
+      return;
+    }
+  }
+  showMessage('Жасыратын жер жоқ', 1.4);
+}
+
+function updateHidden(dt){
+  camera.position.set(player.pos.x, 1.62, player.pos.z);
+  camera.rotation.y = player.yaw;
+  camera.rotation.x = player.pitch;
+
+  document.getElementById('sanity-overlay').style.opacity = '0.55';
+
+  // Тыныс алу
+  if (Math.random() < 0.02) tone(60 + Math.random()*20, 0.25, 'sine', 0.05);
+
+  // Гренни жақындаса — табу мүмкіндігі
+  const dx = granny.position.x - player.pos.x;
+  const dz = granny.position.z - player.pos.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1.3) {
+    if (Math.random() < 0.025) {
+      hiding = false;
+      loseGame();
+    }
+  }
+  if (dist > 3) showHint(isMobile ? '👁️ Шығу' : 'E: Шығу');
+  else showHint('Тыныш... ол жақын!');
 }
 
 /* ============================================================
-   10. ГРЕННИ
+   11. ГРЕННИ (ӘДЕМІ, ҚОРҚЫНЫШТЫ)
    ============================================================ */
 function buildGranny(){
   const g = new THREE.Group();
-  const skinMat  = new THREE.MeshStandardMaterial({color:0xc4b4a0, roughness:0.9});
-  const dressMat = new THREE.MeshStandardMaterial({color:0x4a2838, roughness:0.9});
-  const hairMat  = new THREE.MeshStandardMaterial({color:0xd8d4d0, roughness:0.95});
+  const skinMat  = new THREE.MeshStandardMaterial({color:0xc8b8a0, roughness:0.85});
+  const dressMat = new THREE.MeshStandardMaterial({color:0x3a1525, roughness:0.9});
+  const hairMat  = new THREE.MeshStandardMaterial({color:0xb8b0a8, roughness:0.95});
   const eyeMat   = new THREE.MeshBasicMaterial({color:0xff2200});
+  const santaMat = new THREE.MeshStandardMaterial({color:0xa81818, roughness:0.75});
 
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.46, 1.15, 12), dressMat);
-  body.position.y = 0.85;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 1.4, 16), dressMat);
+  body.position.y = 0.95;
   body.castShadow = true;
   g.add(body);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 14), skinMat);
-  head.position.y = 1.58;
+  /* Қан дақтары киімде */
+  for (let i=0;i<4;i++){
+    const blob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06 + Math.random()*0.04, 8, 8),
+      new THREE.MeshStandardMaterial({color:0x550000, roughness:0.9})
+    );
+    blob.position.set((Math.random()-0.5)*0.5, 0.5 + Math.random()*0.8, (Math.random()-0.5)*0.4);
+    blob.scale.z = 0.3;
+    g.add(blob);
+  }
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), skinMat);
+  head.position.y = 1.75;
   head.castShadow = true;
   g.add(head);
 
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14, 0, Math.PI*2, 0, Math.PI*0.65), hairMat);
-  hair.position.y = 1.60;
-  hair.castShadow = true;
-  g.add(hair);
-
+  /* Ұзын ақ шаш */
+  const hairBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.29, 20, 20, 0, Math.PI*2, 0, Math.PI*0.72),
+    hairMat
+  );
+  hairBack.position.y = 1.76;
+  hairBack.castShadow = true;
+  g.add(hairBack);
   for (const sx of [-1, 1]){
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
-    eye.position.set(sx*0.09, 1.60, -0.21);
+    const strand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.03, 0.5, 6),
+      hairMat
+    );
+    strand.position.set(sx*0.18, 1.55, -0.12);
+    strand.rotation.z = sx * 0.15;
+    g.add(strand);
+  }
+
+  /* 🎅 Санта қалпағы */
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.055, 8, 24), whiteMat);
+  hatBrim.position.y = 1.94;
+  hatBrim.rotation.x = Math.PI/2;
+  g.add(hatBrim);
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.5, 14), santaMat);
+  hatCone.position.y = 2.18;
+  hatCone.castShadow = true;
+  g.add(hatCone);
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), whiteMat);
+  hatPom.position.y = 2.46;
+  g.add(hatPom);
+
+  /* Көздер + жарық */
+  for (const sx of [-1, 1]){
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), eyeMat);
+    eye.position.set(sx*0.09, 1.79, -0.22);
     g.add(eye);
-    // eye glow
-    const glow = new THREE.PointLight(0xff2200, 0.4, 1.2, 2);
-    glow.position.set(sx*0.09, 1.60, -0.21);
+    const glow = new THREE.PointLight(0xff2200, 0.45, 1.4, 2);
+    glow.position.copy(eye.position);
     g.add(glow);
   }
 
-  // Қолдар (анимация үшін бөлек)
+  /* Қорқынышты күлкі + тістер */
+  const mouth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.15, 0.025, 0.02),
+    new THREE.MeshBasicMaterial({color:0x000000})
+  );
+  mouth.position.set(0, 1.69, -0.245);
+  g.add(mouth);
+  for (let i=0;i<5;i++){
+    const tooth = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.032, 0.012),
+      new THREE.MeshBasicMaterial({color:0xe8e4d4})
+    );
+    tooth.position.set(-0.056 + i*0.028, 1.68, -0.25);
+    g.add(tooth);
+  }
+
+  /* Қолдар */
   const arms = [];
   for (const sx of [-1, 1]){
     const armGroup = new THREE.Group();
-    armGroup.position.set(sx*0.36, 1.15, 0);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.85, 8), skinMat);
-    arm.position.y = -0.35;
-    arm.castShadow = true;
-    armGroup.add(arm);
+    armGroup.position.set(sx*0.37, 1.35, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.45, 8), dressMat);
+    upper.position.y = -0.22;
+    upper.castShadow = true;
+    armGroup.add(upper);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.45, 8), skinMat);
+    fore.position.y = -0.66;
+    fore.castShadow = true;
+    armGroup.add(fore);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), skinMat);
+    hand.position.y = -0.93;
+    armGroup.add(hand);
+    /* Саусақтар */
+    for (let f=0;f<3;f++){
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.09, 4), skinMat);
+      finger.position.set(-0.03 + f*0.03, -1.01, -0.02);
+      armGroup.add(finger);
+    }
     g.add(armGroup);
     arms.push(armGroup);
   }
   g.userData.leftArm = arms[0];
   g.userData.rightArm = arms[1];
   g.userData.walkPhase = 0;
-
   return g;
 }
 
@@ -761,61 +1127,54 @@ const granny = buildGranny();
 granny.position.set(-7, 0, 7);
 scene.add(granny);
 
-/* AI күйі */
 let grannyState = 'patrol';
-let lastKnown = {x: 0, z: 0};
+let lastKnown = {x:0, z:0};
 let searchTimer = 0;
 let patrolTarget = null;
 let pathPoints = [];
 let pathTimer = 0;
 let grannySpeed = 1.8;
+let noisePoint = null;
+let noiseTimer = 0;
 
 function moveEntity(obj, dx, dz, r){
-  if (!collides(obj.position.x+dx, obj.position.z+dz, r)){
-    obj.position.x += dx; obj.position.z += dz; return true;
-  }
-  if (!collides(obj.position.x+dx, obj.position.z, r)){
-    obj.position.x += dx; return true;
-  }
-  if (!collides(obj.position.x, obj.position.z+dz, r)){
-    obj.position.z += dz; return true;
-  }
+  if (!collides(obj.position.x+dx, obj.position.z+dz, r)){ obj.position.x += dx; obj.position.z += dz; return true; }
+  if (!collides(obj.position.x+dx, obj.position.z, r)){ obj.position.x += dx; return true; }
+  if (!collides(obj.position.x, obj.position.z+dz, r)){ obj.position.z += dz; return true; }
   return false;
 }
 
 function randomPatrolPoint(){
-  const candidates = [
-    {x:-6, z:-6}, {x:6, z:-6}, {x:-6, z:6}, {x:6, z:6},
-    {x:0, z:-5}, {x:0, z:5}, {x:-5, z:0}, {x:5, z:0},
-    {x:8, z:-2}, {x:-8, z:2}
-  ];
-  return candidates[Math.floor(Math.random()*candidates.length)];
+  const c = [{x:-6,z:-6},{x:6,z:-6},{x:-6,z:6},{x:6,z:6},{x:0,z:-5},{x:0,z:5},{x:-5,z:0},{x:5,z:0},{x:8,z:-2},{x:-8,z:2}];
+  return c[Math.floor(Math.random()*c.length)];
 }
 
 function updateGranny(dt){
+  if (noiseTimer > 0){ noiseTimer -= dt; if (noiseTimer <= 0) noisePoint = null; }
+
   const dx = player.pos.x - granny.position.x;
   const dz = player.pos.z - granny.position.z;
   const dist = Math.hypot(dx, dz);
-
-  // ---- Күй анықтау ----
-  const canSense = dist < 4.5 || (dist < 13 && (input.sprint || flashlightOn));
+  const canSense = !hiding && (dist < 4.5 || (dist < 13 && (input.sprintMobile || keysDown['ShiftLeft'] || flashlightOn)));
 
   if (canSense){
     grannyState = 'chase';
-    lastKnown.x = player.pos.x;
-    lastKnown.z = player.pos.z;
+    lastKnown.x = player.pos.x; lastKnown.z = player.pos.z;
     searchTimer = 5;
   } else if (grannyState === 'chase'){
     grannyState = 'search';
-    searchTimer = 5;
+    searchTimer = 6;
   }
 
-  // ---- Мінез-құлық ----
   let target = null;
   if (grannyState === 'chase'){
     target = {x: player.pos.x, z: player.pos.z};
-    grannySpeed = 3.4;
+    grannySpeed = sanity < 30 ? 4.0 : 3.4;
     granny.userData.walkPhase += dt * 11;
+  } else if (noisePoint && noiseTimer > 0){
+    target = noisePoint;
+    grannySpeed = 2.8;
+    granny.userData.walkPhase += dt * 8;
   } else if (grannyState === 'search'){
     searchTimer -= dt;
     target = lastKnown;
@@ -831,19 +1190,16 @@ function updateGranny(dt){
     granny.userData.walkPhase += dt * 6;
   }
 
-  // ---- Жол іздеу ----
   pathTimer -= dt;
   if (pathTimer <= 0 && target){
     pathTimer = 0.35;
     pathPoints = findPath(granny.position.x, granny.position.z, target.x, target.z) || [];
   }
-
   let moveTarget = null;
   while (pathPoints.length > 0){
     const p = pathPoints[0];
-    if (Math.hypot(p.x - granny.position.x, p.z - granny.position.z) < 0.28){
-      pathPoints.shift();
-    } else { moveTarget = p; break; }
+    if (Math.hypot(p.x - granny.position.x, p.z - granny.position.z) < 0.28) pathPoints.shift();
+    else { moveTarget = p; break; }
   }
   if (!moveTarget && target) moveTarget = target;
 
@@ -852,14 +1208,11 @@ function updateGranny(dt){
     const tdz = moveTarget.z - granny.position.z;
     const tl = Math.hypot(tdx, tdz);
     if (tl > 0.02){
-      const mx = (tdx/tl) * grannySpeed * dt;
-      const mz = (tdz/tl) * grannySpeed * dt;
-      moveEntity(granny, mx, mz, 0.34);
+      moveEntity(granny, (tdx/tl)*grannySpeed*dt, (tdz/tl)*grannySpeed*dt, 0.34);
     }
   }
 
-  // ---- Бетін бұру ----
-  if (dist > 0.1 && grannyState === 'chase'){
+  if (dist > 0.1 && grannyState === 'chase' && !hiding){
     const targetRot = Math.atan2(dx, dz);
     let diff = targetRot - granny.rotation.y;
     while (diff > Math.PI) diff -= Math.PI*2;
@@ -875,26 +1228,23 @@ function updateGranny(dt){
     granny.rotation.y += diff * Math.min(1, dt*5);
   }
 
-  // ---- Қол сермеу анимациясы ----
-  const swing = Math.sin(granny.userData.walkPhase) * 0.55;
+  const swing = Math.sin(granny.userData.walkPhase) * 0.6;
   if (granny.userData.leftArm) granny.userData.leftArm.rotation.x = swing;
   if (granny.userData.rightArm) granny.userData.rightArm.rotation.x = -swing;
 
-  // ---- Vignette (қауіп) ----
   const danger = Math.max(0, Math.min(1, (8 - dist) / 8));
   document.getElementById('vignette').style.opacity = (danger * 0.9).toFixed(2);
 
-  // ---- Ұстап алу ----
-  if (dist < 1.1) loseGame();
+  if (dist < 1.1 && !hiding) loseGame();
 }
 
 /* ============================================================
-   11. КІЛТТЕР
+   12. КІЛТТЕР + ЖАЗБАЛАР
    ============================================================ */
 const keyPositions = [
-  new THREE.Vector3(-4.7, 1.15, -8),    // Түнгі үстел үстінде (TL)
-  new THREE.Vector3(6.5, 1.1, -7),      // Ас үй үстелінде (TR)
-  new THREE.Vector3(8.5, 2.35, 6.5)     // Сөреде (BR)
+  new THREE.Vector3(-4.7, 1.15, -8),
+  new THREE.Vector3(6.5, 1.1, -7),
+  new THREE.Vector3(8.5, 2.35, 6.5)
 ];
 const keyObjects = [];
 let keysCollected = 0;
@@ -906,25 +1256,27 @@ function makeKeyMesh(){
     metalness:0.9, roughness:0.2
   });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.028, 10, 20), mat);
-  ring.rotation.y = Math.PI/2;
-  grp.add(ring);
+  ring.rotation.y = Math.PI/2; grp.add(ring);
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.045), mat);
-  shaft.position.y = -0.18;
-  grp.add(shaft);
+  shaft.position.y = -0.18; grp.add(shaft);
   const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 0.11), mat);
-  tooth.position.set(0, -0.28, 0.05);
-  grp.add(tooth);
+  tooth.position.set(0, -0.28, 0.05); grp.add(tooth);
   const glow = new THREE.PointLight(0xffbb00, 1.6, 5, 2);
   grp.add(glow);
   return grp;
 }
-
 keyPositions.forEach(p=>{
-  const k = makeKeyMesh();
-  k.position.copy(p);
-  scene.add(k);
-  keyObjects.push(k);
+  const k = makeKeyMesh(); k.position.copy(p);
+  scene.add(k); keyObjects.push(k);
 });
+
+/* Жазбалар */
+const notes = [
+  {x:-4.7, z:-8, y:0.85, text:'"Ол түнде келеді. Шырша жарығы оянғанда. Қаш." — ескі күнделік', collected:false},
+  {x:6.5, z:-7, y:0.85, text:'"Мен оның сыйлығын алмадым. Енді мен сыйлықпын." — суреттің артындағы жазу', collected:false},
+  {x:8.5, z:6.5, y:1.7, text:'"3 кілт. 3 есік. Бірақ тек біреуі шығады. Абайла." — қағаз', collected:false},
+  {x:-9, z:0, y:0.6, text:'"Ол шамды жек көреді. Бірақ жарық оны шақырады. Парадокс." — күнделік', collected:false}
+];
 
 function updateKeys(dt, t){
   for (let i=0;i<keyObjects.length;i++){
@@ -940,11 +1292,15 @@ function updateKeys(dt, t){
       document.getElementById('keys-hud').textContent = `🔑 Кілттер: ${keysCollected} / 3`;
       tone(880, 0.12, 'square', 0.2);
       setTimeout(()=>tone(1320, 0.16, 'square', 0.17), 90);
+
+      /* 🎃 Jump scare 45% мүмкіндік */
+      if (Math.random() < 0.45) jumpScare();
+
       if (keysCollected >= 3){
         doorMat.color.setHex(0x1f7a35);
         doorMat.emissive.setHex(0x2a9c45);
-        doorMat.emissiveIntensity = 0.8;
-        showMessage('Есік ашылды! Шығысқа қаш!', 3.5);
+        doorMat.emissiveIntensity = 0.9;
+        showMessage('🎄 Есік ашылды! Шығысқа қаш!', 3.5);
         tone(440, 0.35, 'sawtooth', 0.22);
         setTimeout(()=>tone(660, 0.5, 'sine', 0.2), 200);
       } else {
@@ -952,10 +1308,65 @@ function updateKeys(dt, t){
       }
     }
   }
+  /* Жазбалар */
+  for (const n of notes){
+    if (n.collected) continue;
+    if (Math.hypot(player.pos.x - n.x, player.pos.z - n.z) < 1.1){
+      n.collected = true;
+      showMessage('📜 ' + n.text, 4);
+      tone(600, 0.1, 'square', 0.15);
+    }
+  }
 }
 
 /* ============================================================
-   12. ДЫБЫС
+   13. 🍾 БӨТЕЛКЕ ЛАҚТЫРУ
+   ============================================================ */
+const projectiles = [];
+const bottleMat = new THREE.MeshStandardMaterial({color:0x1a3a1a, roughness:0.3, metalness:0.4, transparent:true, opacity:0.85});
+
+function throwBottle(){
+  if (bottles <= 0) { showMessage('Бөтелке жоқ', 1.2); return; }
+  bottles--;
+  document.getElementById('bottle-badge').textContent = bottles;
+  if (bottles === 0) document.getElementById('btn-throw').classList.add('off');
+
+  const geo = new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8);
+  const mesh = new THREE.Mesh(geo, bottleMat);
+  mesh.position.copy(camera.position);
+  mesh.position.y -= 0.2;
+  const dir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  mesh.userData.vel = dir.multiplyScalar(11);
+  scene.add(mesh);
+  projectiles.push(mesh);
+  tone(300, 0.1, 'sine', 0.1);
+}
+
+function updateBottles(dt){
+  for (let i=projectiles.length-1; i>=0; i--){
+    const p = projectiles[i];
+    p.position.add(p.userData.vel.clone().multiplyScalar(dt));
+    p.userData.vel.y -= 15 * dt;
+    p.rotation.x += dt * 6;
+    if (p.position.y < 0.1){
+      scene.remove(p);
+      projectiles.splice(i, 1);
+      tone(600, 0.15, 'square', 0.22, 200);
+      setTimeout(()=>tone(400, 0.1, 'square', 0.15), 60);
+      /* Гренни дыбысқа барады */
+      if (grannyState !== 'chase') {
+        noisePoint = {x: p.position.x, z: p.position.z};
+        noiseTimer = 6;
+        grannyState = 'search';
+        lastKnown = noisePoint;
+        searchTimer = 6;
+      }
+    }
+  }
+}
+
+/* ============================================================
+   14. 🔊 ДЫБЫС
    ============================================================ */
 let audioCtx = null;
 let ambientNodes = null;
@@ -967,7 +1378,6 @@ function initAudio(){
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function tone(freq, dur, type, vol, slideTo){
   if (!audioCtx) return;
   const o = audioCtx.createOscillator();
@@ -981,7 +1391,6 @@ function tone(freq, dur, type, vol, slideTo){
   o.connect(g); g.connect(audioCtx.destination);
   o.start(now); o.stop(now + dur + 0.02);
 }
-
 function playFootstep(dt, quiet){
   footstepTimer -= dt;
   if (footstepTimer > 0) return;
@@ -1000,10 +1409,9 @@ function playFootstep(dt, quiet){
   src.connect(f); f.connect(g); g.connect(audioCtx.destination);
   src.start();
 }
-
 function scream(){
   if (!audioCtx) return;
-  const dur = 1.2;
+  const dur = 1.3;
   const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i=0;i<d.length;i++){
@@ -1017,28 +1425,21 @@ function scream(){
   src.start();
   tone(160, 1.0, 'sawtooth', 0.3, 55);
 }
-
 function startAmbient(){
   if (!audioCtx || ambientNodes) return;
   const osc = audioCtx.createOscillator();
   const osc2 = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   const filter = audioCtx.createBiquadFilter();
-  osc.type = 'sawtooth';
-  osc.frequency.value = 42;
-  osc2.type = 'sine';
-  osc2.frequency.value = 63;
-  filter.type = 'lowpass';
-  filter.frequency.value = 180;
-  gain.gain.value = 0.025;
-  osc.connect(filter);
-  osc2.connect(filter);
-  filter.connect(gain);
-  gain.connect(audioCtx.destination);
+  osc.type = 'sawtooth'; osc.frequency.value = 42;
+  osc2.type = 'sine'; osc2.frequency.value = 63;
+  filter.type = 'lowpass'; filter.frequency.value = 180;
+  gain.gain.value = 0.03;
+  osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
   osc.start(); osc2.start();
   ambientNodes = {osc, osc2, gain};
 }
-
+/* Жүрек соғысы */
 let heartbeatTimer = 0;
 function updateAudio(dt){
   const dx = player.pos.x - granny.position.x;
@@ -1047,25 +1448,91 @@ function updateAudio(dt){
   heartbeatTimer -= dt;
   if (dist < 11 && heartbeatTimer <= 0){
     heartbeatTimer = dist < 4 ? 0.4 : (dist < 7 ? 0.6 : 0.9);
-    const v = Math.max(0.05, 0.24 * (1 - dist/11));
+    const v = Math.max(0.05, 0.25 * (1 - dist/11));
     tone(58, 0.13, 'sine', v);
     setTimeout(()=>tone(48, 0.15, 'sine', v*0.75), 130);
+  }
+  /* Тыныс алу (sanity төмен болса) */
+  if (sanity < 40 && Math.random() < 0.03){
+    tone(110 + Math.random()*30, 0.3, 'sine', 0.08);
   }
 }
 
 /* ============================================================
-   13. FLASHLIGHT
+   15. 🎆 JUMP SCARE
+   ============================================================ */
+let shakeAmt = 0;
+function shakeScreen(amt){ shakeAmt = amt; }
+
+function jumpScare(){
+  shakeScreen(0.45);
+  const bo = document.getElementById('blood-overlay');
+  bo.classList.add('show');
+  scream();
+  setTimeout(()=>bo.classList.remove('show'), 350);
+
+  /* Гренни кенеттен жақын жерде пайда болады */
+  const oldPos = granny.position.clone();
+  const angle = Math.random() * Math.PI * 2;
+  const r = 2.2;
+  granny.position.set(
+    player.pos.x + Math.cos(angle) * r,
+    0,
+    player.pos.z + Math.sin(angle) * r
+  );
+  setTimeout(()=>{
+    granny.position.copy(oldPos);
+  }, 350);
+}
+
+/* ============================================================
+   16. БАТАРЕЯ + АКЫЛ ЖҮЙЕСІ
+   ============================================================ */
+function updateSystems(dt){
+  /* Батарея */
+  if (flashlightOn) battery = Math.max(0, battery - 3 * dt);
+  else battery = Math.min(100, battery + 1 * dt);
+  if (battery <= 0 && flashlightOn){
+    flashlightOn = false;
+    flashlight.intensity = 0;
+    document.getElementById('btn-light').classList.add('off');
+    showMessage('🔦 Батарея бітті!', 2);
+    tone(150, 0.4, 'sawtooth', 0.15, 80);
+  }
+  document.getElementById('battery-fill').style.width = battery + '%';
+
+  /* Ақыл */
+  const dx = player.pos.x - granny.position.x;
+  const dz = player.pos.z - granny.position.z;
+  const gDist = Math.hypot(dx, dz);
+  let sanityDelta = 0;
+  if (flashlightOn) sanityDelta += 6;
+  else sanityDelta -= 2.5;
+  if (gDist < 7) sanityDelta -= (7 - gDist) * 1.5;
+  sanity = Math.max(0, Math.min(100, sanity + sanityDelta * dt));
+  document.getElementById('sanity-fill').style.width = sanity + '%';
+
+  const so = document.getElementById('sanity-overlay');
+  if (sanity < 40) so.style.opacity = ((40 - sanity) / 60).toFixed(2);
+  else so.style.opacity = 0;
+
+  /* Ақыл төмен болса — экран дірілдейді */
+  if (sanity < 20) shakeScreen(0.008);
+}
+
+/* ============================================================
+   17. FLASHLIGHT
    ============================================================ */
 function toggleFlashlight(){
+  if (battery <= 0) { showMessage('🔦 Батарея жоқ!', 1.5); return; }
   flashlightOn = !flashlightOn;
-  flashlight.intensity = flashlightOn ? 2.6 : 0;
-  const btn = document.getElementById('btn-light');
-  if (btn) btn.classList.toggle('off', !flashlightOn);
+  flashlight.intensity = flashlightOn ? 2.8 : 0;
+  document.getElementById('btn-light').classList.toggle('off', !flashlightOn);
   if (audioCtx) tone(220, 0.06, 'square', 0.12);
 }
 
 /* ============================================================
-   14. ХАБАРЛАМА
+   18. ХАБАРЛАМА
    ============================================================ */
 let msgTimer = 0;
 const msgEl = document.getElementById('message');
@@ -1081,79 +1548,44 @@ function updateMessage(dt){
   }
 }
 
+/* Hint */
+const hintEl = document.getElementById('hint');
+function showHint(text){ hintEl.textContent = text; hintEl.classList.add('show'); }
+function hideHint(){ hintEl.classList.remove('show'); }
+
 /* ============================================================
-   15. ОЙЫН КҮЙІ / СЮЖЕТ
+   19. СЮЖЕТ / ЭКРАНДАР
    ============================================================ */
 let state = 'title';
-let storyQueue = [];
-let storyIndex = 0;
-let storyOnComplete = null;
-let typingTimer = null;
-
+let storyQueue = [], storyIndex = 0, storyOnComplete = null, typingTimer = null;
 const overlay = document.getElementById('overlay');
 
 const introStory = [
-  {
-    title: 'ГРЕННИ', sub: 'ТҮНГІ ҚАШУ',
-    text: 'Сен ескі үйдің ішінде ояндың. Бас ауырады. Есіңде ештеңе жоқ...',
-    btn: 'Жалғастыру'
-  },
-  {
-    head: 'ҮЙ',
-    text: 'Бұл үй ескі. Ағаш иісі, ылғал, шірік. Терезелер тақтаймен қағылған. Есік құлыптаулы...',
-    btn: 'Жалғастыру'
-  },
-  {
-    head: 'ГРЕННИ',
-    text: 'Сен жалғыз емессің. Ол төменде, қараңғыда. Ол сені естиді. Ол сені іздейді. Ол — Гренни.',
-    btn: 'Жалғастыру'
-  },
-  {
-    head: 'МАҚСАТ',
-    text: 'Үйде 3 кілт бар. Оларды тап. Шығыс есікті аш. Тірі қал. Ол сені ұстамасын.',
-    btn: 'ОЙЫНДЫ БАСТАУ'
-  },
-  {
-    head: 'КЕҢЕС',
-    text: 'Ақырын жүр — ол естиді. Жарықты өшір — ол көреді. Жүгір — бірақ шаршайсың. Есікке жақын бол.',
-    btn: 'БАСТАУ'
-  }
+  { title:'ГРЕННИ', sub:'ҚАНДЫ ЖАҢА ЖЫЛ',
+    text:'31 желтоқсан. Сен ескі үйде ояндың. Бас ауырады. Терезеде қар жауып тұр. Бірақ бұл үйде бәрі дұрыс емес...',
+    btn:'Жалғастыру' },
+  { head:'ҮЙ',
+    text:'Шырша безендірілген. Камин жанып тұр. Сыйлықтар дайын. Бірақ ешкім жоқ. Тек сен... және ол.',
+    btn:'Жалғастыру' },
+  { head:'ГРЕННИ',
+    text:'Үйдің қожайыны — Гренни. Ол сені "сыйлық" деп санайды. Оның шыршасында бос орын бар. Сенікі.',
+    btn:'Жалғастыру' },
+  { head:'МАҚСАТ',
+    text:'3 кілтті тап. Шығыс есікті аш. Түн ортасына дейін қаш. Есіңде болсын:',
+    btn:'Жалғастыру' },
+  { head:'ЕРЕЖЕЛЕР',
+    text:'🔦 Жарық оны шақырады. 🌑 Қараңғылық ақылыңды жейді. 🏃 Жүгіру — шаршау. 👁️ Гардеробта жасыр. 🍾 Бөтелке лақтыр — алаңдат.',
+    btn:'ОЙЫНДЫ БАСТАУ' }
 ];
-
 const winStory = [
-  {
-    head: 'БОСТАНДЫҚ',
-    text: 'Есік ашылды. Салқын түн ауасы бетіңе соқты. Сен жүгірдің...',
-    btn: 'Жалғастыру', win: true
-  },
-  {
-    head: 'ҚҰТЫЛУ',
-    text: 'Артыңа бұрылмадың. Үй артта қалды. Бірақ есік алдында Гренни тұрды... Ол күлді.',
-    btn: 'Жалғастыру', win: true
-  },
-  {
-    head: 'БІРАҚ...',
-    text: 'Бұл түн ешқашан бітпейді. Гренни қайта оралады. Сені күтеді. Тағы да.',
-    btn: 'ҚАЙТА ОЙНАУ', win: true
-  }
+  { head:'БОСТАНДЫҚ', text:'Есік ашылды. Салқын қар бетіңе соқты. Сен жүгірдің...', btn:'Жалғастыру', win:true },
+  { head:'ТЕРЕЗЕ', text:'Артыңа бұрылдың. Терезеде — Гренни. Ол күлімсіреді. Шырша жарығы әлі жануда.', btn:'Жалғастыру', win:true },
+  { head:'БІРАҚ...', text:'Сен құтылдың... осы жолы. Бірақ Жаңа жыл қайта келеді. Гренни де күтеді. Тағы да.', btn:'ҚАЙТА ОЙНАУ', win:true }
 ];
-
 const loseStory = [
-  {
-    head: 'ҰСТАЛДЫҢ',
-    text: 'Суық саусақтар мойныңа тиді. Сен қозғала алмайсың...',
-    btn: 'Жалғастыру', lose: true
-  },
-  {
-    head: 'ҚАРАҢҒЫЛЫҚ',
-    text: 'Гренни сені үйіне апарды. Енді сен де осы үйдің бөлігісің. Мәңгілікке.',
-    btn: 'Жалғастыру', lose: true
-  },
-  {
-    head: 'ҚАЙТА БАСТА',
-    text: 'Бірақ... бұл түн қайталанады. Гренни сені тағы күтеді. Тағы да...',
-    btn: 'ҚАЙТА БАСТАУ', lose: true
-  }
+  { head:'ҰСТАЛДЫҢ', text:'Суық саусақтар мойныңа тиді. "Менің сыйлығым келді!" — деді ол. Сен қозғала алмайсың...', btn:'Жалғастыру', lose:true },
+  { head:'СЫЙЛЫҚ', text:'Гренни сені шырша астына қойды. Қағазбен орады. Бантикпен байлады. Енді сен — сыйлықсың.', btn:'Жалғастыру', lose:true },
+  { head:'МӘҢГІЛІК', text:'Мәңгілікке. Әр Жаңа жылда ол сені ашады. Қайта орайды. Қайта... Қайта...', btn:'ҚАЙТА БАСТАУ', lose:true }
 ];
 
 function typeText(el, text, speed, cb){
@@ -1165,15 +1597,12 @@ function typeText(el, text, speed, cb){
   el.appendChild(cursor);
   typingTimer = setInterval(()=>{
     if (i >= text.length){
-      clearInterval(typingTimer);
-      typingTimer = null;
-      cursor.remove();
-      if (cb) cb();
-      return;
+      clearInterval(typingTimer); typingTimer = null;
+      cursor.remove(); if (cb) cb(); return;
     }
     cursor.insertAdjacentText('beforebegin', text[i]);
     i++;
-  }, speed || 26);
+  }, speed || 24);
 }
 
 function renderStoryScreen(){
@@ -1182,46 +1611,22 @@ function renderStoryScreen(){
   overlay.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'screen' + (s.win ? ' win' : '') + (s.lose ? ' lose' : '');
-
   if (s.title){
-    const t = document.createElement('div');
-    t.className = 's-title';
-    t.textContent = s.title;
-    wrap.appendChild(t);
+    const t = document.createElement('div'); t.className = 's-title holiday'; t.textContent = s.title; wrap.appendChild(t);
   }
-  if (s.sub){
-    const sub = document.createElement('div');
-    sub.className = 's-sub';
-    sub.textContent = s.sub;
-    wrap.appendChild(sub);
-  }
-  if (s.head){
-    const h = document.createElement('div');
-    h.className = 's-head';
-    h.textContent = s.head;
-    wrap.appendChild(h);
-  }
-  const textEl = document.createElement('div');
-  textEl.className = 's-text';
-  wrap.appendChild(textEl);
-
+  if (s.sub){ const sub = document.createElement('div'); sub.className = 's-sub'; sub.textContent = s.sub; wrap.appendChild(sub); }
+  if (s.head){ const h = document.createElement('div'); h.className = 's-head'; h.textContent = s.head; wrap.appendChild(h); }
+  const textEl = document.createElement('div'); textEl.className = 's-text'; wrap.appendChild(textEl);
   const btn = document.createElement('button');
-  btn.className = 's-btn';
-  btn.textContent = s.btn || 'Жалғастыру';
-  btn.onclick = advanceStory;
-  wrap.appendChild(btn);
-
+  btn.className = 's-btn'; btn.textContent = s.btn || 'Жалғастыру';
+  btn.onclick = advanceStory; wrap.appendChild(btn);
   overlay.appendChild(wrap);
-  typeText(textEl, s.text, 24, ()=>{
-    btn.classList.add('pulse');
-  });
+  typeText(textEl, s.text, 22, ()=>btn.classList.add('pulse'));
 }
 
 function advanceStory(){
   if (typingTimer){
-    // скип печати
-    clearInterval(typingTimer);
-    typingTimer = null;
+    clearInterval(typingTimer); typingTimer = null;
     const el = overlay.querySelector('.s-text');
     if (el) el.textContent = storyQueue[storyIndex].text;
     const btn = overlay.querySelector('.s-btn');
@@ -1237,14 +1642,10 @@ function advanceStory(){
 }
 
 function startStory(story, onComplete){
-  storyQueue = story;
-  storyIndex = 0;
-  storyOnComplete = onComplete;
-  state = 'story';
-  renderStoryScreen();
+  storyQueue = story; storyIndex = 0; storyOnComplete = onComplete;
+  state = 'story'; renderStoryScreen();
 }
 
-/* ----------- Экрандар ----------- */
 function showTitleScreen(){
   state = 'title';
   overlay.classList.remove('hidden');
@@ -1252,26 +1653,27 @@ function showTitleScreen(){
   const wrap = document.createElement('div');
   wrap.className = 'screen';
   wrap.innerHTML = `
-    <div class="s-title">ГРЕННИ</div>
-    <div class="s-sub">ТҮНГІ ҚАШУ · 3D</div>
-    <div class="s-text" style="min-height:auto;margin-bottom:30px;">
+    <div class="s-title holiday">ГРЕННИ</div>
+    <div class="s-sub">🎄 ҚАНДЫ ЖАҢА ЖЫЛ 🎄</div>
+    <div class="s-text" style="min-height:auto;margin-bottom:26px;">
       Ескі үйде ояндың. Үш кілтті тап.<br>Гренниден қаш. Тірі қал.
     </div>
     <button class="s-btn pulse" id="start-btn">БАСТАУ</button>
-    <div class="keyboard-hints" style="margin-top:34px;">
+    <div class="hints" style="margin-top:30px;">
       <span><b>📱 Телефон:</b> Сол жақ — джойстик · Оң жақ — қарау</span>
     </div>
-    <div class="keyboard-hints">
+    <div class="hints">
       <span><b>WASD</b> жүру</span>
       <span><b>Shift</b> жүгіру</span>
       <span><b>F</b> шам</span>
+      <span><b>E</b> жасыру</span>
+      <span><b>Q</b> бөтелке</span>
       <span><b>ESC</b> пауза</span>
     </div>
   `;
   overlay.appendChild(wrap);
   document.getElementById('start-btn').onclick = ()=>{
-    initAudio();
-    startAmbient();
+    initAudio(); startAmbient();
     startStory(introStory, beginGameplay);
   };
 }
@@ -1280,12 +1682,8 @@ function beginGameplay(){
   overlay.classList.add('hidden');
   state = 'playing';
   clock.getDelta();
-  if (isMobile){
-    // hide crosshair on mobile
-    document.getElementById('crosshair').style.display = 'none';
-  } else {
-    if (canvas.requestPointerLock) canvas.requestPointerLock();
-  }
+  if (isMobile) document.getElementById('crosshair').style.display = 'none';
+  else if (canvas.requestPointerLock) canvas.requestPointerLock();
 }
 
 function pauseGame(){
@@ -1315,17 +1713,13 @@ function winGame(){
   state = 'win';
   if (document.exitPointerLock) document.exitPointerLock();
   document.getElementById('vignette').style.opacity = '0';
-  showMessage('СЕН ҚҰТЫЛДЫҢ!', 3);
+  showMessage('🎄 СЕН ҚҰТЫЛДЫҢ!', 3);
   tone(523,0.2,'sine',0.22);
   setTimeout(()=>tone(659,0.2,'sine',0.22),160);
   setTimeout(()=>tone(784,0.2,'sine',0.22),320);
   setTimeout(()=>tone(1046,0.5,'sine',0.24),480);
   if (ambientNodes) { try { ambientNodes.gain.gain.value = 0; } catch(e){} }
-  setTimeout(()=>{
-    startStory(winStory, ()=>{
-      location.reload();
-    });
-  }, 800);
+  setTimeout(()=>{ startStory(winStory, ()=>location.reload()); }, 800);
 }
 
 function loseGame(){
@@ -1333,20 +1727,17 @@ function loseGame(){
   state = 'lose';
   if (document.exitPointerLock) document.exitPointerLock();
   scream();
+  shakeScreen(0.6);
   document.getElementById('vignette').style.opacity = '1';
+  document.getElementById('blood-overlay').classList.add('show');
   if (ambientNodes) { try { ambientNodes.gain.gain.value = 0; } catch(e){} }
   setTimeout(()=>{
-    startStory(loseStory, ()=>{
-      location.reload();
-    });
-  }, 1400);
+    startStory(loseStory, ()=>location.reload());
+  }, 1500);
 }
 
-/* Pointer lock */
 document.addEventListener('pointerlockchange', ()=>{
-  if (document.pointerLockElement !== canvas && state === 'playing' && !isMobile){
-    pauseGame();
-  }
+  if (document.pointerLockElement !== canvas && state === 'playing' && !isMobile) pauseGame();
 });
 canvas.addEventListener('click', ()=>{
   if (state === 'playing' && !isMobile && document.pointerLockElement !== canvas){
@@ -1355,12 +1746,11 @@ canvas.addEventListener('click', ()=>{
 });
 
 /* ============================================================
-   16. ШЫҒУ ТЕКСЕРІСІ
+   20. ШЫҒУ ТЕКСЕРІСІ
    ============================================================ */
 let exitWarned = false;
 function checkExit(){
-  const dx = player.pos.x - 8;
-  const dz = player.pos.z - 10;
+  const dx = player.pos.x - 8, dz = player.pos.z - 10;
   const dist = Math.hypot(dx, dz);
   if (keysCollected < 3){
     if (dist < 2.8 && !exitWarned){
@@ -1374,7 +1764,7 @@ function checkExit(){
 }
 
 /* ============================================================
-   17. НЕГІЗГІ ЦИКЛ
+   21. НЕГІЗГІ ЦИКЛ
    ============================================================ */
 buildGrid();
 let elapsed = 0;
@@ -1382,27 +1772,83 @@ let elapsed = 0;
 function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
 
-  // Шаң қозғалысы (әрқашан)
-  const pos = dustGeo.attributes.position.array;
+  /* Шаң */
+  const dp = dustGeo.attributes.position.array;
   for (let i=0;i<dustCount;i++){
-    pos[i*3]   += dustVel[i*3] * dt;
-    pos[i*3+1] += dustVel[i*3+1] * dt;
-    pos[i*3+2] += dustVel[i*3+2] * dt;
-    if (pos[i*3+1] > 3) pos[i*3+1] = 0.1;
-    if (Math.abs(pos[i*3]) > 10) dustVel[i*3] *= -1;
-    if (Math.abs(pos[i*3+2]) > 10) dustVel[i*3+2] *= -1;
+    dp[i*3]   += dustVel[i*3] * dt;
+    dp[i*3+1] += dustVel[i*3+1] * dt;
+    dp[i*3+2] += dustVel[i*3+2] * dt;
+    if (dp[i*3+1] > 3) dp[i*3+1] = 0.1;
+    if (Math.abs(dp[i*3]) > 10) dustVel[i*3] *= -1;
+    if (Math.abs(dp[i*3+2]) > 10) dustVel[i*3+2] *= -1;
   }
   dustGeo.attributes.position.needsUpdate = true;
 
+  /* Қар */
+  const sp = snowGeo.attributes.position.array;
+  for (let i=0;i<snowCount;i++){
+    sp[i*3+1] -= snowSpeed[i] * dt;
+    sp[i*3] += Math.sin(elapsed + i*0.5) * dt * 0.15;
+    if (sp[i*3+1] < 0.05){
+      sp[i*3+1] = 3;
+      sp[i*3] = (Math.random()-0.5)*20;
+      sp[i*3+2] = (Math.random()-0.5)*20;
+    }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  /* Жыпылықтаған шамдар */
+  for (const l of flickerLights){
+    const f = 0.7 + Math.sin(elapsed * l.userData.flickerSpeed + l.userData.flickerPhase) * 0.2
+              + Math.random() * 0.1;
+    l.intensity = l.userData.baseIntensity * f;
+  }
+
+  /* Шырша шамдары */
+  for (const child of treeGroup.children){
+    if (child.userData.phase !== undefined && child.material && child.material.color){
+      const pulse = 0.6 + Math.sin(elapsed * 3 + child.userData.phase) * 0.4;
+      child.material.color.setHSL(
+        (child.material.color.getHSL({}).h + 0.001) % 1, 1, 0.4 + pulse * 0.2
+      );
+    }
+  }
+
+  /* От */
+  const fps = fireplace.particles;
+  for (let i=0;i<fps.length;i++){
+    const p = fps[i];
+    p.userData.life += dt;
+    p.position.y += p.userData.vel * dt;
+    p.material.opacity = Math.max(0, 0.9 * (1 - p.userData.life / p.userData.maxLife));
+    p.scale.setScalar(1 + p.userData.life);
+    p.rotation.z += dt * 2;
+    if (p.userData.life >= p.userData.maxLife){
+      p.position.set((Math.random()-0.5)*0.5, 0.15, 0.28);
+      p.userData.life = 0;
+      p.material.opacity = 0.85;
+      p.scale.setScalar(1);
+    }
+  }
+
   if (state === 'playing'){
-    elapsed += dt;
     updatePlayer(dt);
     updateGranny(dt);
     updateKeys(dt, elapsed);
+    updateBottles(dt);
+    updateSystems(dt);
     checkExit();
     updateAudio(dt);
     updateMessage(dt);
+
+    /* Screen shake */
+    if (shakeAmt > 0.001){
+      camera.position.x += (Math.random()-0.5) * shakeAmt;
+      camera.position.y += (Math.random()-0.5) * shakeAmt;
+      shakeAmt *= 0.9;
+    }
   } else if (state === 'lose'){
     granny.rotation.y += dt * 0.8;
     granny.position.x += (player.pos.x - granny.position.x) * Math.min(1, dt*3);
@@ -1413,11 +1859,10 @@ function animate(){
 }
 
 /* ============================================================
-   18. ІСКЕ ҚОСУ
+   22. ІСКЕ ҚОСУ
    ============================================================ */
 camera.position.set(player.pos.x, 1.62, player.pos.z);
 camera.rotation.y = player.yaw;
-
 showTitleScreen();
 animate();
 
