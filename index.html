@@ -186,8 +186,17 @@
     max-width: 560px;
     font-size: 0.85rem;
     color: #d1d5db;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     line-height: 1.45;
+  }
+  .best-badge {
+    font-size: 0.78rem;
+    color: #fde047;
+    background: rgba(24, 18, 4, 0.85);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    padding: 5px 12px;
+    border-radius: 4px;
+    margin-bottom: 12px;
   }
   .tips {
     display: grid;
@@ -487,12 +496,13 @@
 <div id="start-screen" class="overlay-screen">
   <div class="rec-tag"><span class="rec-dot"></span>CAM-09 • ОБЪЕКТ БОСТАНДЫҚТА</div>
   <h1>БЕЗДНА: ПОБЕГ</h1>
-  <p class="desc">Қараңғы бункерде 3 кілт тауып, гермоесікті ашыңыз. Егер Тіршілік иесі қуса — дәліздегі <b>темір шкафтарға</b> кіріп тығылыңыз!</p>
+  <p class="desc">Қараңғы бункерде 3 кілт тауып, гермоесікті ашыңыз. Темір торлардан тыныш өтіңіз, ал Тіршілік иесі қуса — <b>темір шкафтарға</b> кіріп тығылыңыз!</p>
+  <div id="menu-best-time" class="best-badge">🏆 РЕКОРД: --:--</div>
   <div class="tips">
-    <div>🕹 <b>Сол жақ:</b> Жүру</div>
-    <div>👆 <b>Оң жақ:</b> Айналаны қарау</div>
-    <div>🚪 <b>Шкафтар:</b> Монстрдан тығылу</div>
-    <div>🧭 <b>Компас:</b> Кілт бағытын көрсетеді</div>
+    <div>🕹 <b>Сол жақ / WASD:</b> Жүру</div>
+    <div>👆 <b>Оң жақ / Тышқан:</b> Қарау</div>
+    <div>🚪 <b>Шкаф (E):</b> Монстрдан тығылу</div>
+    <div>🤫 <b>Тыныш (C / Shift):</b> Тор &amp; Жүгіру</div>
   </div>
   <button id="start-btn" class="btn-main">КИНОНЫ БАСТАУ</button>
 </div>
@@ -501,6 +511,7 @@
 <div id="end-screen" class="overlay-screen hidden">
   <h1 id="end-title">ВЫ ПОГИБЛИ</h1>
   <p id="end-desc" class="desc">Существо настигло вас в темноте.</p>
+  <p id="end-best" class="best-badge">🏆 РЕКОРД: --:--</p>
   <button id="restart-btn" class="btn-main">ҚАЙТА БАСТАУ</button>
 </div>
 
@@ -634,7 +645,14 @@ const audio = {
     this.playTone(140, 'sawtooth', 0.16, 0.25);
     setTimeout(() => this.playTone(95, 'square', 0.12, 0.2), 90);
   },
-  playStep() { this.playTone(75, 'triangle', 0.08, 0.12); },
+  playGrateCreak() {
+    this.playTone(165, 'sawtooth', 0.22, 0.26);
+    setTimeout(() => this.playTone(115, 'triangle', 0.25, 0.22), 110);
+  },
+  playRandomEvent() {
+    this.playTone(66, 'sawtooth', 0.55, 0.22);
+  },
+  playStep(vol = 0.12) { this.playTone(75, 'triangle', 0.08, vol); },
   playClick() { this.playTone(900, 'square', 0.04, 0.15); },
   playPickup() { this.playTone(620, 'sine', 0.26, 0.28); },
   playAlert() { this.playTone(210, 'sawtooth', 0.38, 0.28); },
@@ -660,29 +678,30 @@ const audio = {
   }
 };
 
-// 1 = қабырға, 2 = кілт, 3 = батарея/белгі, 4 = шығар есік, 5 = тығылатын темір шкаф
+// 1 = қабырға, 2 = кілт, 3 = батарея, 4 = шығар есік, 5 = шкаф, 6 = сықырлайтын темір тор
 const MAP = [
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,0,0,0,1,0,0,0,0,0,1,2,0,0,1],
+  [1,0,0,6,1,0,0,0,0,0,1,2,0,0,1],
   [1,0,1,0,1,0,1,1,1,0,1,1,1,0,1],
   [1,0,1,0,0,5,0,3,1,0,0,5,0,0,1],
   [1,0,1,1,1,1,1,0,1,1,1,0,1,0,1],
-  [1,0,0,0,0,0,1,0,0,0,0,0,1,3,1],
+  [1,0,0,0,6,0,1,0,0,0,0,0,1,3,1],
   [1,1,1,0,1,0,1,1,1,1,1,0,1,1,1],
-  [1,2,0,5,1,0,0,0,5,0,1,0,0,0,1],
+  [1,2,0,5,1,0,6,0,5,0,1,0,0,0,1],
   [1,0,1,1,1,0,1,1,1,0,1,1,1,0,1],
   [1,0,0,0,0,0,1,3,0,0,0,5,0,0,1],
   [1,1,1,0,1,1,1,0,1,1,1,0,1,0,1],
-  [1,0,5,0,0,0,0,0,1,2,0,0,1,0,1],
+  [1,0,5,0,0,6,0,0,1,2,0,0,1,0,1],
   [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
-  [1,0,0,0,0,0,0,0,0,5,0,0,0,4,1],
+  [1,0,0,0,0,0,0,0,0,5,0,6,0,4,1],
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
 ];
 const CELL = 4;
+const BEST_TIME_KEY = 'bezdna_best_seconds';
 
 const INTRO_STORY = [
   "«Дабыл №9: Карантин бұзылды...» Қараңғы дәліздің арғы басында қызыл көзді бейне бір сәт жылт етіп, түнекке сіңді!",
-  "Ол жарық пен дыбысқа шабуылдайды. Қуып жетсе — дәліздердегі жасыл шамды темір шкафтарға кіріп тығыл!",
+  "Ол жарық пен дыбысқа шабуылдайды. Темір торлардан тыныш өт, ал қуып жетсе — темір шкафтарға кіріп тығыл!",
   "3 кілт тауып, гермоесікті аш. Жоғарғы компас кілттердің қай бағытта екенін көрсетеді..."
 ];
 
@@ -693,14 +712,18 @@ const ESCAPE_STORY = [
 ];
 
 const state = {
-  mode: 'menu', // 'menu' | 'intro' | 'playing' | 'escape' | 'ended'
+  mode: 'menu',
   pausedPortrait: false,
   muted: false,
   keys: 0,
   battery: 100,
   stamina: 100,
   elapsed: 0,
+  bestSeconds: null,
   flashOn: true,
+  flashBlackoutTimer: 0,
+  randomEventTimer: 11,
+  grateCooldown: 0,
   crouching: false,
   sprinting: false,
   hiding: false,
@@ -710,6 +733,7 @@ const state = {
   pitch: 0,
   joyX: 0,
   joyY: 0,
+  keysPressed: {},
   stepTimer: 0,
   heartTimer: 0,
   interactTarget: null,
@@ -723,8 +747,42 @@ const state = {
 
 let scene, camera, renderer, flashLight, dimGlowLight, monster, monsterLight, exitDoor;
 let noiseCanvas, noiseCtx;
-let walls = [], items = [];
+let walls = [], items = [], grates = [];
 const clock = new THREE.Clock();
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const mins = String(Math.floor(s / 60)).padStart(2, '0');
+  const secs = String(s % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function loadBestTime() {
+  try {
+    const raw = localStorage.getItem(BEST_TIME_KEY);
+    if (raw !== null && !Number.isNaN(Number(raw))) {
+      state.bestSeconds = Number(raw);
+    }
+  } catch (e) {}
+  updateBestTimeUI();
+}
+
+function saveBestTime(seconds) {
+  const rounded = Math.floor(seconds);
+  if (state.bestSeconds === null || rounded < state.bestSeconds) {
+    state.bestSeconds = rounded;
+    try { localStorage.setItem(BEST_TIME_KEY, String(rounded)); } catch (e) {}
+  }
+  updateBestTimeUI();
+}
+
+function updateBestTimeUI() {
+  const text = state.bestSeconds === null ? '🏆 РЕКОРД: --:--' : `🏆 РЕКОРД: ${formatTime(state.bestSeconds)}`;
+  const mEl = document.getElementById('menu-best-time');
+  const eEl = document.getElementById('end-best');
+  if (mEl) mEl.textContent = text;
+  if (eEl) eEl.textContent = text;
+}
 
 function initStaticNoise() {
   noiseCanvas = document.getElementById('static-noise');
@@ -777,7 +835,23 @@ function createWallTexture() {
   return tex;
 }
 
-// Шкафты ең жақын қабырғаға тақап орналастыру көмекшісі
+function createSignTexture(labelText, accentColor) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#12080a';
+  g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = accentColor;
+  g.lineWidth = 8;
+  g.strokeRect(8, 8, 240, 112);
+  g.fillStyle = accentColor;
+  g.font = 'bold 28px monospace';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(labelText, 128, 66);
+  return new THREE.CanvasTexture(c);
+}
+
 function getWallAdjacentPose(cellX, cellZ, wx, wz) {
   const dirs = [
     { dx: 0, dz: -1, rotY: 0 },
@@ -840,10 +914,17 @@ function initThree() {
 
   const boxGeo = new THREE.BoxGeometry(CELL, 3.6, CELL);
   const keyGeo = new THREE.TorusGeometry(0.25, 0.07, 8, 16);
+  const ringGeo = new THREE.RingGeometry(0.45, 0.62, 24);
   const batGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 12);
   const lockerGeo = new THREE.BoxGeometry(0.78, 2.3, 0.72);
   const lockerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 });
   const lockerBeaconMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+  const grateGeo = new THREE.BoxGeometry(2.1, 0.04, 2.1);
+  const grateMat = new THREE.MeshStandardMaterial({ color: 0x3f2e26, roughness: 0.7, metalness: 0.65 });
+
+  const signTexA = createSignTexture('SEC-09 // DANGER', '#ef4444');
+  const signTexB = createSignTexture('DO NOT RUN', '#facc15');
+  const signGeo = new THREE.PlaneGeometry(1.5, 0.75);
 
   for (let z = 0; z < MAP.length; z++) {
     for (let x = 0; x < MAP[z].length; x++) {
@@ -856,16 +937,39 @@ function initThree() {
         w.position.set(wx, 1.8, wz);
         scene.add(w);
         walls.push({ x: wx, z: wz });
+
+        // Қабырғаға сирек ескерту тақталарын ілу
+        if ((x + z) % 7 === 0 && x > 0 && x < MAP[0].length - 1 && z > 0 && z < MAP.length - 1) {
+          const signMat = new THREE.MeshBasicMaterial({
+            map: (x + z) % 14 === 0 ? signTexA : signTexB,
+            side: THREE.DoubleSide
+          });
+          const sign = new THREE.Mesh(signGeo, signMat);
+          if (z + 1 < MAP.length && MAP[z + 1][x] === 0) {
+            sign.position.set(wx, 1.9, wz + CELL / 2 + 0.02);
+            sign.rotation.y = Math.PI;
+            scene.add(sign);
+          } else if (z - 1 >= 0 && MAP[z - 1][x] === 0) {
+            sign.position.set(wx, 1.9, wz - CELL / 2 - 0.02);
+            scene.add(sign);
+          }
+        }
       } else if (cell === 2) {
+        const keyGroup = new THREE.Group();
         const key = new THREE.Mesh(keyGeo, new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xa16207 }));
-        key.position.set(wx, 1.1, wz);
-        scene.add(key);
-        items.push({ mesh: key, type: 'key', x: wx, z: wz, collected: false });
+        key.position.y = 1.1;
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.03;
+        keyGroup.add(key, ring);
+        keyGroup.position.set(wx, 0, wz);
+        scene.add(keyGroup);
+        items.push({ mesh: keyGroup, spinMesh: key, type: 'key', x: wx, z: wz, collected: false });
       } else if (cell === 3) {
         const bat = new THREE.Mesh(batGeo, new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x14532d }));
         bat.position.set(wx, 1.0, wz);
         scene.add(bat);
-        items.push({ mesh: bat, type: 'battery', x: wx, z: wz, collected: false });
+        items.push({ mesh: bat, spinMesh: bat, type: 'battery', x: wx, z: wz, collected: false });
       } else if (cell === 4) {
         exitDoor = new THREE.Mesh(
           new THREE.BoxGeometry(CELL * 0.9, 3.4, 0.4),
@@ -886,6 +990,11 @@ function initThree() {
         locker.rotation.y = pose.rotY;
         scene.add(locker);
         items.push({ mesh: locker, type: 'locker', x: pose.x, z: pose.z, collected: false });
+      } else if (cell === 6) {
+        const grate = new THREE.Mesh(grateGeo, grateMat);
+        grate.position.set(wx, 0.02, wz);
+        scene.add(grate);
+        grates.push({ x: wx, z: wz });
       }
     }
   }
@@ -970,11 +1079,23 @@ function pickValidMonsterTarget(fromX, fromZ, maxCellRadius = 5) {
     const rx = Math.max(1, Math.min(MAP[0].length - 2, cx + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
     const rz = Math.max(1, Math.min(MAP.length - 2, cz + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
     const cell = MAP[rz][rx];
-    if (cell === 0 || cell === 2 || cell === 3 || cell === 5) {
+    if (cell === 0 || cell === 2 || cell === 3 || cell === 5 || cell === 6) {
       return { x: rx * CELL, z: rz * CELL };
     }
   }
   return { x: 1 * CELL, z: 1 * CELL };
+}
+
+function attractMonsterToSound(sx, sz, radius) {
+  if (state.hiding) return;
+  const d = Math.hypot(monster.mesh.position.x - sx, monster.mesh.position.z - sz);
+  if (d < radius && !monster.chasing) {
+    monster.chasing = true;
+    monster.targetX = sx;
+    monster.targetZ = sz;
+    audio.playAlert();
+    showToast('🔊 ДЫБЫС ШЫҚТЫ! ТІРШІЛІК ИЕСІ КЕЛЕ ЖАТЫР!');
+  }
 }
 
 function setHiding(hideState, lockerObj = null) {
@@ -1085,6 +1206,9 @@ function startIntroCinema() {
   state.stamina = 100;
   state.elapsed = 0;
   state.flashOn = true;
+  state.flashBlackoutTimer = 0;
+  state.randomEventTimer = 11;
+  state.grateCooldown = 0;
   state.crouching = false;
   state.sprinting = false;
   state.hiding = false;
@@ -1132,11 +1256,13 @@ function startIntroCinema() {
 }
 
 function startEscapeSequence() {
+  saveBestTime(state.elapsed);
   state.mode = 'escape';
   state.escapeTime = 0;
   state.storyLines = ESCAPE_STORY;
   state.storyIndex = 0;
   state.flashOn = true;
+  state.flashBlackoutTimer = 0;
   if (state.hiding) setHiding(false);
   flashLight.intensity = 5.5;
   dimGlowLight.intensity = 1.2;
@@ -1215,7 +1341,7 @@ function finalizeWin() {
   const desc = document.getElementById('end-desc');
   title.textContent = 'СІЗ ҚҰТЫЛДЫҢЫЗ!';
   title.style.color = '#4ade80';
-  desc.textContent = `Гермоесік ашылып, ${document.getElementById('timer-val').textContent} уақытта қашып шықтыңыз!`;
+  desc.textContent = `Гермоесік ашылып, ${formatTime(state.elapsed)} уақытта қашып шықтыңыз!`;
   endScr.classList.remove('hidden');
 }
 
@@ -1280,21 +1406,56 @@ function updateKeyCompass() {
   compEl.textContent = `🧭 ${label}: ${arrow} (${Math.round(minD)}м)`;
 }
 
+function getMoveInput() {
+  let mx = state.joyX;
+  let my = state.joyY;
+  if (state.keysPressed['KeyA'] || state.keysPressed['ArrowLeft']) mx -= 1;
+  if (state.keysPressed['KeyD'] || state.keysPressed['ArrowRight']) mx += 1;
+  if (state.keysPressed['KeyW'] || state.keysPressed['ArrowUp']) my -= 1;
+  if (state.keysPressed['KeyS'] || state.keysPressed['ArrowDown']) my += 1;
+  const len = Math.hypot(mx, my);
+  if (len > 1) {
+    mx /= len;
+    my /= len;
+  }
+  return { x: mx, y: my };
+}
+
 function updatePlayer(dt) {
   state.elapsed += dt;
-  const mins = String(Math.floor(state.elapsed / 60)).padStart(2, '0');
-  const secs = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
-  document.getElementById('timer-val').textContent = `${mins}:${secs}`;
+  document.getElementById('timer-val').textContent = formatTime(state.elapsed);
+
+  if (state.grateCooldown > 0) state.grateCooldown -= dt;
+
+  // Кездейсоқ хоррор оқиға (шам сөнуі / дыбыс)
+  if (!state.hiding) {
+    state.randomEventTimer -= dt;
+    if (state.randomEventTimer <= 0) {
+      state.randomEventTimer = 14 + Math.random() * 10;
+      if (state.flashOn) {
+        state.flashBlackoutTimer = 1.1;
+        audio.playRandomEvent();
+        showToast('⚡ ЖАРЫҚ ҮЗІЛДІ...');
+      }
+    }
+  }
+  if (state.flashBlackoutTimer > 0) state.flashBlackoutTimer -= dt;
+
+  const distToMonster = Math.hypot(camera.position.x - monster.mesh.position.x, camera.position.z - monster.mesh.position.z);
+  const nearFlicker = (!state.hiding && distToMonster < 9.5) ? (Math.sin(clock.elapsedTime * 37) > 0.55 ? 0.32 : 1.0) : 1.0;
 
   state.battery = 100;
-  if (state.flashOn && !state.hiding) {
-    flashLight.intensity = 4.5;
-    dimGlowLight.intensity = 0.85;
+  if (state.flashOn && !state.hiding && state.flashBlackoutTimer <= 0) {
+    flashLight.intensity = 4.5 * nearFlicker;
+    dimGlowLight.intensity = 0.85 * nearFlicker;
   } else {
     flashLight.intensity = 0;
     dimGlowLight.intensity = state.hiding ? 0.25 : 0.65;
   }
   document.getElementById('battery-bar').style.width = '100%';
+
+  if (state.keysPressed['KeyQ'] || state.keysPressed['ArrowLeft']) state.yaw += 2.1 * dt;
+  if (state.keysPressed['ArrowRight']) state.yaw -= 2.1 * dt;
 
   camera.rotation.order = 'YXZ';
   camera.rotation.y = state.yaw;
@@ -1311,10 +1472,11 @@ function updatePlayer(dt) {
     return;
   }
 
+  const move = getMoveInput();
   let speed = 3.6;
   if (state.crouching) {
     speed = 1.9;
-  } else if (state.sprinting && state.stamina > 5 && (Math.abs(state.joyX) > 0.1 || Math.abs(state.joyY) > 0.1)) {
+  } else if (state.sprinting && state.stamina > 5 && (Math.abs(move.x) > 0.1 || Math.abs(move.y) > 0.1)) {
     speed = 6.2;
     state.stamina = Math.max(0, state.stamina - dt * 22);
   } else {
@@ -1329,8 +1491,8 @@ function updatePlayer(dt) {
   const targetY = state.crouching ? 1.05 : 1.7;
   camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 10);
 
-  const forward = -state.joyY;
-  const right = state.joyX;
+  const forward = -move.y;
+  const right = move.x;
   if (Math.abs(forward) > 0.05 || Math.abs(right) > 0.05) {
     const sin = Math.sin(state.yaw);
     const cos = Math.cos(state.yaw);
@@ -1340,10 +1502,28 @@ function updatePlayer(dt) {
     if (!checkCollision(camera.position.x + vx, camera.position.z)) camera.position.x += vx;
     if (!checkCollision(camera.position.x, camera.position.z + vz)) camera.position.z += vz;
 
+    // Темір тор үстінен өту тексерісі
+    if (!state.crouching && state.grateCooldown <= 0) {
+      for (let g of grates) {
+        if (Math.hypot(camera.position.x - g.x, camera.position.z - g.z) < 1.25) {
+          state.grateCooldown = 1.6;
+          audio.playGrateCreak();
+          showToast('⚙ ТЕМІР ТОР СЫҚЫРЛАДЫ! (ТЫНЫШ ЖҮР)');
+          attractMonsterToSound(g.x, g.z, 13.5);
+          break;
+        }
+      }
+    }
+
     state.stepTimer += dt * speed;
     if (state.stepTimer > 2.3) {
       state.stepTimer = 0;
-      if (!state.crouching) audio.playStep();
+      if (!state.crouching) {
+        audio.playStep(state.sprinting ? 0.2 : 0.12);
+        if (state.sprinting) {
+          attractMonsterToSound(camera.position.x, camera.position.z, 10.5);
+        }
+      }
     }
   }
 
@@ -1351,7 +1531,7 @@ function updatePlayer(dt) {
   const btnInt = document.getElementById('btn-interact');
   for (let it of items) {
     if (it.collected) continue;
-    if (it.type === 'key' || it.type === 'battery') it.mesh.rotation.y += dt * 2.2;
+    if (it.spinMesh) it.spinMesh.rotation.y += dt * 2.2;
     const dist = Math.hypot(camera.position.x - it.x, camera.position.z - it.z);
     if (dist < 2.3) {
       state.interactTarget = it;
@@ -1371,7 +1551,7 @@ function updateMonster(dt) {
   const distToPlayer = Math.hypot(camera.position.x - mx, camera.position.z - mz);
 
   let detectRange = 7.5;
-  if (state.flashOn) detectRange += 5.5;
+  if (state.flashOn && state.flashBlackoutTimer <= 0) detectRange += 5.5;
   if (state.sprinting) detectRange += 4.0;
   if (state.crouching) detectRange -= 3.0;
 
@@ -1599,6 +1779,25 @@ function setupControls() {
   canvas.addEventListener('touchend', endLook);
   canvas.addEventListener('touchcancel', endLook);
 
+  // Тышқанмен қарау (ДК үшін)
+  let mouseDragging = false;
+  let mLastX = 0, mLastY = 0;
+  canvas.addEventListener('mousedown', e => {
+    mouseDragging = true;
+    mLastX = e.clientX;
+    mLastY = e.clientY;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!mouseDragging || state.mode !== 'playing') return;
+    const dx = e.clientX - mLastX;
+    const dy = e.clientY - mLastY;
+    mLastX = e.clientX;
+    mLastY = e.clientY;
+    state.yaw -= dx * 0.004;
+    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - dy * 0.004));
+  });
+  window.addEventListener('mouseup', () => { mouseDragging = false; });
+
   const bindBtn = (id, fn) => {
     const el = document.getElementById(id);
     let touchHandled = false;
@@ -1614,32 +1813,36 @@ function setupControls() {
     });
   };
 
-  bindBtn('btn-flash', el => {
+  const toggleFlash = () => {
     if (state.hiding) return;
     state.flashOn = !state.flashOn;
     audio.playClick();
-    el.classList.toggle('active', state.flashOn);
-  });
+    document.getElementById('btn-flash').classList.toggle('active', state.flashOn);
+  };
 
-  bindBtn('btn-crouch', el => {
+  const toggleCrouch = () => {
     if (state.hiding) return;
     state.crouching = !state.crouching;
     if (state.crouching) {
       state.sprinting = false;
       document.getElementById('btn-sprint').classList.remove('active');
     }
-    el.classList.toggle('active', state.crouching);
-  });
+    document.getElementById('btn-crouch').classList.toggle('active', state.crouching);
+  };
 
-  bindBtn('btn-sprint', el => {
+  const toggleSprint = () => {
     if (state.hiding || state.stamina <= 10) return;
     state.sprinting = !state.sprinting;
     if (state.sprinting) {
       state.crouching = false;
       document.getElementById('btn-crouch').classList.remove('active');
     }
-    el.classList.toggle('active', state.sprinting);
-  });
+    document.getElementById('btn-sprint').classList.toggle('active', state.sprinting);
+  };
+
+  bindBtn('btn-flash', toggleFlash);
+  bindBtn('btn-crouch', toggleCrouch);
+  bindBtn('btn-sprint', toggleSprint);
 
   bindBtn('btn-interact', () => triggerInteract());
   bindBtn('btn-story-next', () => nextStoryLine());
@@ -1662,6 +1865,22 @@ function setupControls() {
         await document.exitFullscreen();
       }
     } catch (e) {}
+  });
+
+  window.addEventListener('keydown', e => {
+    state.keysPressed[e.code] = true;
+    if (state.mode === 'playing') {
+      if (e.code === 'KeyE') triggerInteract();
+      else if (e.code === 'KeyF') toggleFlash();
+      else if (e.code === 'KeyC') toggleCrouch();
+      else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') toggleSprint();
+    } else if (state.mode === 'intro' || state.mode === 'escape') {
+      if (e.code === 'Space' || e.code === 'Enter') nextStoryLine();
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    state.keysPressed[e.code] = false;
   });
 
   document.getElementById('start-btn').addEventListener('click', () => {
@@ -1715,6 +1934,7 @@ function animate() {
 }
 
 window.onload = () => {
+  loadBestTime();
   initThree();
   initStaticNoise();
   setupControls();
