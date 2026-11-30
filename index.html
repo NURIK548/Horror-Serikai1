@@ -54,7 +54,7 @@
   #jumpscare-flash {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle, rgba(220, 38, 38, 0.6) 0%, rgba(127, 29, 29, 0.25) 55%, rgba(0, 0, 0, 0.94) 100%);
+    background: radial-gradient(circle, rgba(220, 38, 38, 0.5) 0%, rgba(127, 29, 29, 0.2) 55%, rgba(0, 0, 0, 0.85) 100%);
     pointer-events: none;
     z-index: 9;
     opacity: 0;
@@ -92,8 +92,8 @@
     opacity: 0;
     background: repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.045) 0px,
-      rgba(255, 255, 255, 0.045) 1px,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
       transparent 2px,
       transparent 4px
     );
@@ -101,7 +101,7 @@
   }
   body.cinematic #scanlines,
   body.horror-hud #scanlines {
-    opacity: 0.72;
+    opacity: 0.55;
   }
 
   #rotate-overlay {
@@ -253,7 +253,6 @@
   }
   .btn-secondary:active { transform: scale(0.96); }
 
-  /* Настройка модалы */
   #settings-modal {
     position: fixed;
     inset: 0;
@@ -321,7 +320,6 @@
     justify-content: flex-end;
   }
 
-  /* Сюжет / Күн ауысу терезесі */
   #story-box {
     position: fixed;
     left: 50%;
@@ -374,7 +372,6 @@
     color: #fff;
   }
 
-  /* Хоррор HUD */
   #hud {
     position: fixed;
     inset: 0;
@@ -584,7 +581,6 @@
 <canvas id="static-noise"></canvas>
 <div id="danger-vignette"></div>
 
-<!-- Настройка терезесі -->
 <div id="settings-modal" class="hidden">
   <div class="settings-card">
     <div class="settings-title">⚙ НАСТРОЙКА • ГРАННИ ҮЙІ</div>
@@ -630,7 +626,6 @@
   </div>
 </div>
 
-<!-- Сюжет / Келесі күн -->
 <div id="story-box" class="hidden">
   <div id="story-chapter">1-КҮН • ЕСКІ ҮЙ</div>
   <div id="story-text"></div>
@@ -640,11 +635,10 @@
   </div>
 </div>
 
-<!-- Бастапқы хоррор интерфейс -->
 <div id="start-screen" class="overlay-screen">
   <div class="rec-tag"><span class="rec-dot"></span>ҮЙ ҚҰЛЫПТАУЛЫ • 5 КҮН ҚАЛДЫ</div>
   <h1>ГРАННИ: ҮЛКЕН ҮЙ</h1>
-  <p class="desc">Бөлмелері мен дәліздері бар үлкен үйге қамалып қалдың. Қонақ бөлме, асүй және жатын бөлмелерден <b>3 кілт</b> тауып, бас есікті аш. Сықырлайтын еденнен дыбыс шығарма — <b>Гренни</b> естісе, шкафқа тығыл!</p>
+  <p class="desc">Бөлмелері мен кең өткелдері бар үлкен үйге қамалып қалдың. Қонақ бөлме, асүй және жатын бөлмелерден <b>3 кілт</b> тауып, бас есікті аш. Сықырлайтын еденнен дыбыс шығарма — <b>Гренни</b> естісе, шкафқа тығыл!</p>
   <div id="menu-best-time" class="best-badge">🏆 ЕҢ ЖЫЛДАМ ҚАШУ: --:--</div>
   <div class="tips">
     <div>🕹 <b>Сол жақ / WASD:</b> Жүру</div>
@@ -658,7 +652,6 @@
   </div>
 </div>
 
-<!-- Соңғы экран -->
 <div id="end-screen" class="overlay-screen hidden">
   <h1 id="end-title">5 КҮН ӨТТІ</h1>
   <p id="end-desc" class="desc">Гренни сені үйден шығармады.</p>
@@ -666,7 +659,6 @@
   <button id="restart-btn" class="btn-main">ҚАЙТА БАСТАУ</button>
 </div>
 
-<!-- Хоррор HUD -->
 <div id="hud" class="hidden">
   <div class="top-bar">
     <div>
@@ -778,7 +770,7 @@ const audio = {
   },
   setStaticLevel(level) {
     if (this.noiseGain && this.ctx) {
-      const target = this.muted ? 0 : Math.min(0.38, level * 0.36);
+      const target = this.muted ? 0 : Math.min(0.35, level * 0.32);
       this.noiseGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
     }
   },
@@ -809,8 +801,7 @@ const audio = {
     setTimeout(() => this.playTone(120, 'triangle', 0.24, 0.22), 100);
   },
   playRandomEvent() {
-    this.playTone(62, 'sawtooth', 0.65, 0.3);
-    setTimeout(() => this.playTone(290, 'square', 0.14, 0.2), 60);
+    this.playTone(62, 'sawtooth', 0.55, 0.25);
   },
   playStep(vol = 0.12) { this.playTone(75, 'triangle', 0.08, vol); },
   playClick() { this.playTone(900, 'square', 0.04, 0.15); },
@@ -838,26 +829,21 @@ const audio = {
   }
 };
 
-// Нағыз Гренни үйінің бөлмелері мен дәліздері (17x17):
-// Сол жақ үсті: Кіреберіс / Хол (x: 1..6, z: 1..6)
-// Оң жақ үсті: Үлкен қонақ бөлме (x: 8..15, z: 1..6)
-// Орталық: Үй дәлізі (x: 1..15, z: 7..9)
-// Сол жақ төмен: Асүй (x: 1..6, z: 10..15)
-// Оң жақ төмен: Жатын бөлме және Бас есік алаңы (x: 8..15, z: 10..15)
-// 1 = қабырға, 2 = кілт, 3 = төзімділік заты, 4 = бас есік, 5 = шкаф, 6 = сықырлайтын еден
+// Кең есік өткелдері (2 тор кеңдікте) бар Гренни үйі:
+// Ешбір бөлмеде қамалып қалмайсың — әр бөлмеден 2 жаққа кең шығар есік бар!
 const MAP = [
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
   [1,0,0,0,0,5,1,0,0,0,0,0,0,0,5,0,1],
-  [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
   [1,0,0,2,0,0,0,0,0,0,0,2,0,0,0,0,1],
   [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
   [1,5,0,0,6,0,1,0,0,0,0,5,0,0,0,5,1],
-  [1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1],
+  [1,1,0,0,1,1,1,1,0,0,1,1,1,0,0,1,1],
   [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
   [1,0,0,0,6,0,0,0,0,0,0,6,0,0,0,0,1],
-  [1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1],
+  [1,1,0,0,1,1,1,1,0,0,1,1,1,0,0,1,1],
   [1,5,0,0,0,0,1,0,0,0,0,5,0,0,0,0,1],
-  [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
   [1,0,0,3,0,0,0,0,0,0,0,0,0,0,2,0,1],
   [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
   [1,0,0,0,6,0,1,0,0,5,0,0,6,0,0,5,1],
@@ -870,9 +856,9 @@ const BEST_TIME_KEY = 'granny_house_rooms_best';
 
 function buildIntroStory(day) {
   return [
-    `${day}-КҮН • ГРАННИДІҢ ҮЙІ... Хол мен дәліздің арасында ескі тақтай сықырлап, Кемпірдің қара бейнесі көрінді!`,
-    "Қонақ бөлме, асүй және жатын бөлмелерді тексеріп, 3 кілт тап. Сықырлайтын еденнен тыныш өт!",
-    "Гренни қуса — бөлмелердегі шкафтарға тығыл. 3 кілт табылған соң түнгі бөлмедегі бас есікке жүгір!"
+    `${day}-КҮН • ГРАННИДІҢ ҮЙІ... Асүй жақтан ескі еден сықырлап, Кемпірдің қара көлеңкесі көрінді!`,
+    "Қонақ бөлме, асүй және жатын бөлмелерді аралап, 3 кілт тап. Сықырлайтын тақтайдан тыныш өт!",
+    "Гренни қуса — бөлмелердегі шкафтарға тығыл. 3 кілт табылған соң бас есікке жүгір!"
   ];
 }
 
@@ -895,8 +881,7 @@ const state = {
   elapsed: 0,
   bestSeconds: null,
   flashOn: true,
-  flashBlackoutTimer: 0,
-  randomEventTimer: 8.5,
+  randomEventTimer: 12,
   creakCooldown: 0,
   crouching: false,
   sprinting: false,
@@ -937,34 +922,34 @@ function applyDarknessSettings() {
   if (!scene || !ambientLight || !dimGlowLight) return;
   const canvas = document.getElementById('game-canvas');
   if (state.darknessMode === 'dim') {
-    scene.fog.color.setHex(0x070609);
-    scene.fog.density = 0.055;
-    ambientLight.color.setHex(0x2d2026);
-    ambientLight.intensity = 0.85;
-    dimGlowLight.intensity = 0.9;
-    canvas.style.filter = 'contrast(1.15) brightness(0.95)';
+    scene.fog.color.setHex(0x0b0b0e);
+    scene.fog.density = 0.045;
+    ambientLight.color.setHex(0x475569);
+    ambientLight.intensity = 1.05;
+    dimGlowLight.intensity = 0.85;
+    canvas.style.filter = 'contrast(1.08) brightness(1.0)';
   } else if (state.darknessMode === 'abyss') {
-    scene.fog.color.setHex(0x020102);
-    scene.fog.density = 0.092;
-    ambientLight.color.setHex(0x160709);
-    ambientLight.intensity = 0.38;
-    dimGlowLight.intensity = 0.45;
-    canvas.style.filter = 'contrast(1.38) brightness(0.72)';
+    scene.fog.color.setHex(0x030305);
+    scene.fog.density = 0.082;
+    ambientLight.color.setHex(0x1e293b);
+    ambientLight.intensity = 0.45;
+    dimGlowLight.intensity = 0.5;
+    canvas.style.filter = 'contrast(1.25) brightness(0.8)';
   } else {
-    scene.fog.color.setHex(0x040204);
-    scene.fog.density = 0.072;
-    ambientLight.color.setHex(0x221014);
-    ambientLight.intensity = 0.62;
-    dimGlowLight.intensity = 0.68;
-    canvas.style.filter = 'contrast(1.25) brightness(0.84)';
+    scene.fog.color.setHex(0x060609);
+    scene.fog.density = 0.062;
+    ambientLight.color.setHex(0x334155);
+    ambientLight.intensity = 0.78;
+    dimGlowLight.intensity = 0.72;
+    canvas.style.filter = 'contrast(1.15) brightness(0.92)';
   }
 }
 
 function triggerJumpscareFlash(msgText) {
   const flashEl = document.getElementById('jumpscare-flash');
   if (flashEl) {
-    flashEl.style.opacity = String(Math.min(0.95, 0.65 * state.horrorIntensity));
-    setTimeout(() => { flashEl.style.opacity = '0'; }, 190);
+    flashEl.style.opacity = String(Math.min(0.85, 0.55 * state.horrorIntensity));
+    setTimeout(() => { flashEl.style.opacity = '0'; }, 180);
   }
   if (msgText) showToast(msgText);
 }
@@ -1030,30 +1015,25 @@ function renderStaticNoise(intensity) {
     d[i] = v;
     d[i + 1] = Math.random() < 0.25 ? 0 : v * 0.6;
     d[i + 2] = Math.random() < 0.25 ? 0 : v * 0.6;
-    d[i + 3] = Math.min(245, scaled * 220);
+    d[i + 3] = Math.min(220, scaled * 190);
   }
   noiseCtx.putImageData(img, 0, 0);
-  noiseCanvas.style.opacity = String(Math.min(0.92, scaled * 0.95));
+  noiseCanvas.style.opacity = String(Math.min(0.85, scaled * 0.85));
 }
 
+// Бұрынғыдай ақ/сұр бетон қабырға текстурасы
 function createWallTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#241a18';
+  g.fillStyle = '#d4d8df';
   g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2800; i++) {
-    const v = 18 + Math.random() * 28;
-    g.fillStyle = `rgb(${v + 6},${v},${v + 2})`;
+  for (let i = 0; i < 2400; i++) {
+    const v = 185 + Math.random() * 48;
+    g.fillStyle = `rgb(${v},${v},${v})`;
     g.fillRect(Math.random()*256, Math.random()*256, 3, 3);
   }
-  for (let s = 0; s < 5; s++) {
-    const sx = 20 + Math.random() * 210;
-    const sy = 20 + Math.random() * 190;
-    g.fillStyle = 'rgba(135, 12, 18, 0.38)';
-    g.fillRect(sx, sy, 6 + Math.random() * 10, 24 + Math.random() * 45);
-  }
-  g.strokeStyle = 'rgba(0,0,0,0.68)';
+  g.strokeStyle = 'rgba(0,0,0,0.45)';
   g.lineWidth = 4;
   g.strokeRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -1065,7 +1045,7 @@ function createSignTexture(labelText, accentColor) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#12080a';
+  g.fillStyle = '#0f172a';
   g.fillRect(0, 0, 256, 128);
   g.strokeStyle = accentColor;
   g.lineWidth = 8;
@@ -1103,21 +1083,22 @@ function getWallAdjacentPose(cellX, cellZ, wx, wz) {
 function initThree() {
   const canvas = document.getElementById('game-canvas');
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x040204, 0.072);
+  scene.fog = new THREE.FogExp2(0x060609, 0.062);
 
   camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
-  ambientLight = new THREE.AmbientLight(0x221014, 0.62);
+  ambientLight = new THREE.AmbientLight(0x334155, 0.78);
   scene.add(ambientLight);
 
-  dimGlowLight = new THREE.PointLight(0x7f1d1d, 0.68, 7.5, 1.7);
+  dimGlowLight = new THREE.PointLight(0x475569, 0.72, 7.5, 1.7);
   dimGlowLight.position.set(0, 0.2, 0);
   camera.add(dimGlowLight);
 
-  flashLight = new THREE.SpotLight(0xfff1d6, 4.4, 28, Math.PI / 4.6, 0.42, 1.15);
+  // Тұрақты, жыпылықтамайтын ақ жарық фонарик
+  flashLight = new THREE.SpotLight(0xffffff, 4.6, 30, Math.PI / 4.4, 0.38, 1.1);
   flashLight.position.set(0, 0, 0);
   flashLight.target.position.set(0, 0, -1);
   camera.add(flashLight);
@@ -1125,8 +1106,8 @@ function initThree() {
   scene.add(camera);
 
   const wallTex = createWallTexture();
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 });
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x16100e, roughness: 0.88 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.88 });
 
   const size = MAP.length * CELL;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), floorMat);
@@ -1144,13 +1125,13 @@ function initThree() {
   const ringGeo = new THREE.RingGeometry(0.45, 0.62, 24);
   const batGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 12);
   const lockerGeo = new THREE.BoxGeometry(0.78, 2.3, 0.72);
-  const lockerMat = new THREE.MeshStandardMaterial({ color: 0x291d18, roughness: 0.55, metalness: 0.45 });
+  const lockerMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 });
   const lockerBeaconMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
   const creakGeo = new THREE.BoxGeometry(2.2, 0.04, 2.2);
-  const creakMat = new THREE.MeshStandardMaterial({ color: 0x3a1c14, roughness: 0.75 });
+  const creakMat = new THREE.MeshStandardMaterial({ color: 0x473324, roughness: 0.75 });
 
   const signTexA = createSignTexture('GRANNY HOUSE', '#ef4444');
-  const signTexB = createSignTexture('BE QUIET', '#dc2626');
+  const signTexB = createSignTexture('EXIT ->', '#38bdf8');
   const signGeo = new THREE.PlaneGeometry(1.5, 0.75);
 
   for (let z = 0; z < MAP.length; z++) {
@@ -1192,7 +1173,7 @@ function initThree() {
         scene.add(keyGroup);
         items.push({ mesh: keyGroup, spinMesh: key, type: 'key', x: wx, z: wz, collected: false });
       } else if (cell === 3) {
-        const bat = new THREE.Mesh(batGeo, new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d }));
+        const bat = new THREE.Mesh(batGeo, new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1 }));
         bat.position.set(wx, 1.0, wz);
         scene.add(bat);
         items.push({ mesh: bat, spinMesh: bat, type: 'stamina', x: wx, z: wz, collected: false });
@@ -1270,7 +1251,8 @@ function initThree() {
   grannyLight.position.set(0, 1.75, 0.5);
   grannyGroup.add(grannyLight);
 
-  grannyGroup.position.set(10 * CELL, 0, 3 * CELL);
+  // Гренни Асүй бөлмесінен (3, 13) бастайды — ойыншыны бірінші бөлмеде қамамайды
+  grannyGroup.position.set(3 * CELL, 0, 13 * CELL);
   scene.add(grannyGroup);
   granny = {
     mesh: grannyGroup,
@@ -1278,8 +1260,8 @@ function initThree() {
     head: head,
     armL: armL,
     armR: armR,
-    targetX: 10 * CELL,
-    targetZ: 3 * CELL,
+    targetX: 11 * CELL,
+    targetZ: 13 * CELL,
     chasing: false,
     walkPhase: 0
   };
@@ -1295,7 +1277,7 @@ function showToast(text) {
   el._t = setTimeout(() => { el.style.opacity = '0'; }, 2300);
 }
 
-function checkCollision(nx, nz, radius = 0.62) {
+function checkCollision(nx, nz, radius = 0.55) {
   for (let i = 0; i < walls.length; i++) {
     const w = walls[i];
     if (Math.abs(nx - w.x) < CELL / 2 + radius && Math.abs(nz - w.z) < CELL / 2 + radius) {
@@ -1305,10 +1287,10 @@ function checkCollision(nx, nz, radius = 0.62) {
   return false;
 }
 
-function pickValidGrannyTarget(fromX, fromZ, maxCellRadius = 6) {
+function pickValidGrannyTarget(fromX, fromZ, maxCellRadius = 7) {
   const cx = Math.floor((fromX + CELL / 2) / CELL);
   const cz = Math.floor((fromZ + CELL / 2) / CELL);
-  for (let tries = 0; tries < 45; tries++) {
+  for (let tries = 0; tries < 50; tries++) {
     const rx = Math.max(1, Math.min(MAP[0].length - 2, cx + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
     const rz = Math.max(1, Math.min(MAP.length - 2, cz + Math.floor((Math.random() - 0.5) * maxCellRadius * 2)));
     const cell = MAP[rz][rx];
@@ -1316,7 +1298,7 @@ function pickValidGrannyTarget(fromX, fromZ, maxCellRadius = 6) {
       return { x: rx * CELL, z: rz * CELL };
     }
   }
-  return { x: 10 * CELL, z: 3 * CELL };
+  return { x: 11 * CELL, z: 12 * CELL };
 }
 
 function attractGrannyToSound(sx, sz, radius) {
@@ -1348,13 +1330,13 @@ function setHiding(hideState, lockerObj = null) {
     if (granny.chasing) {
       granny.targetX = lockerObj.mesh.position.x;
       granny.targetZ = lockerObj.mesh.position.z;
-      state.lockerInvestigateTimer = 3.6;
+      state.lockerInvestigateTimer = 2.6;
     } else {
       granny.chasing = false;
       state.lockerInvestigateTimer = 0;
     }
     audio.playLockerDoor();
-    showToast('🤫 ТЫНЫШ ОТЫР! ГРЕННИ ЖАҚЫН');
+    showToast('🤫 ТЫНЫШ ОТЫР! ГРЕННИ КЕТКЕНШЕ КҮТ');
   } else {
     state.lockerInvestigateTimer = 0;
     if (state.savedPos.x !== 0 || state.savedPos.z !== 0) {
@@ -1406,9 +1388,9 @@ function finishStory() {
     camera.position.set(2 * CELL, 1.7, 2 * CELL);
     camera.rotation.y = 0;
     camera.rotation.x = 0;
-    granny.mesh.position.set(10 * CELL, 0, 3 * CELL);
-    granny.targetX = 10 * CELL;
-    granny.targetZ = 3 * CELL;
+    granny.mesh.position.set(3 * CELL, 0, 13 * CELL);
+    granny.targetX = 11 * CELL;
+    granny.targetZ = 13 * CELL;
     document.body.classList.add('horror-hud');
     document.getElementById('hud').classList.remove('hidden');
     audio.playAlert();
@@ -1448,8 +1430,7 @@ function startDay(dayNum, resetFullProgress = false) {
   }
   state.stamina = 100;
   state.flashOn = true;
-  state.flashBlackoutTimer = 0;
-  state.randomEventTimer = 8.5;
+  state.randomEventTimer = 14;
   state.creakCooldown = 0;
   state.crouching = false;
   state.sprinting = false;
@@ -1470,7 +1451,7 @@ function startDay(dayNum, resetFullProgress = false) {
   camera.rotation.y = 0;
   camera.rotation.x = 0;
 
-  granny.mesh.position.set(10 * CELL, 0, 3 * CELL);
+  granny.mesh.position.set(3 * CELL, 0, 13 * CELL);
   granny.mesh.rotation.y = 0;
   granny.chasing = false;
 
@@ -1497,10 +1478,9 @@ function startEscapeSequence() {
   state.storyLines = ESCAPE_STORY;
   state.storyIndex = 0;
   state.flashOn = true;
-  state.flashBlackoutTimer = 0;
   if (state.hiding) setHiding(false);
-  flashLight.intensity = 5.5;
-  dimGlowLight.intensity = 1.2;
+  flashLight.intensity = 5.2;
+  dimGlowLight.intensity = 1.0;
 
   exitDoor.position.y = 4.9;
   camera.position.set(15 * CELL, 1.7, 15.2 * CELL);
@@ -1674,38 +1654,32 @@ function updatePlayer(dt) {
   if (!state.hiding) {
     state.randomEventTimer -= dt;
     if (state.randomEventTimer <= 0) {
-      state.randomEventTimer = Math.max(7, (12 + Math.random() * 8) / state.horrorIntensity);
+      state.randomEventTimer = Math.max(10, (15 + Math.random() * 8) / state.horrorIntensity);
       audio.playRandomEvent();
-      if (state.flashOn) {
-        state.flashBlackoutTimer = 1.25;
-        triggerJumpscareFlash('⚡ ЖАРЫҚ СӨНДІ... АРТЫҢА ҚАРАМА');
-      } else {
-        triggerJumpscareFlash('👵 ҮЙДЕ БІРЕУ ЖҮР...');
-      }
+      showToast('👵 ҮЙДЕ БІРЕУ ЖҮР...');
     }
   }
-  if (state.flashBlackoutTimer > 0) state.flashBlackoutTimer -= dt;
 
-  const distToGranny = Math.hypot(camera.position.x - granny.mesh.position.x, camera.position.z - granny.mesh.position.z);
-  const nearFlicker = (!state.hiding && distToGranny < 10.5) ? (Math.sin(clock.elapsedTime * 43) > 0.45 ? 0.22 : 1.0) : 1.0;
-
-  if (state.flashOn && !state.hiding && state.flashBlackoutTimer <= 0) {
-    flashLight.intensity = 4.4 * nearFlicker;
-    dimGlowLight.intensity = 0.68 * nearFlicker;
+  // Фонарик ешқашан жыпылықтамайды — тұрақты жанады
+  if (state.flashOn && !state.hiding) {
+    flashLight.intensity = 4.6;
+    dimGlowLight.intensity = 0.72;
   } else {
     flashLight.intensity = 0;
-    dimGlowLight.intensity = state.hiding ? 0.2 : 0.42;
+    dimGlowLight.intensity = state.hiding ? 0.25 : 0.48;
   }
+
+  const distToGranny = Math.hypot(camera.position.x - granny.mesh.position.x, camera.position.z - granny.mesh.position.z);
 
   if (state.keysPressed['KeyQ'] || state.keysPressed['ArrowLeft']) state.yaw += 2.1 * dt;
   if (state.keysPressed['ArrowRight']) state.yaw -= 2.1 * dt;
 
-  const tremor = (!state.hiding && distToGranny < 7.5)
-    ? ((7.5 - distToGranny) / 7.5) * 0.018 * state.horrorIntensity
+  const tremor = (!state.hiding && distToGranny < 6.5)
+    ? ((6.5 - distToGranny) / 6.5) * 0.012 * state.horrorIntensity
     : 0;
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = state.yaw + (tremor > 0 ? Math.sin(clock.elapsedTime * 55) * tremor : 0);
-  camera.rotation.x = state.pitch + (tremor > 0 ? Math.cos(clock.elapsedTime * 48) * tremor : 0);
+  camera.rotation.y = state.yaw + (tremor > 0 ? Math.sin(clock.elapsedTime * 50) * tremor : 0);
+  camera.rotation.x = state.pitch + (tremor > 0 ? Math.cos(clock.elapsedTime * 44) * tremor : 0);
 
   updateKeyCompass();
 
@@ -1719,14 +1693,14 @@ function updatePlayer(dt) {
   }
 
   const move = getMoveInput();
-  let speed = 3.6;
+  let speed = 3.8;
   if (state.crouching) {
-    speed = 1.9;
+    speed = 2.0;
   } else if (state.sprinting && state.stamina > 5 && (Math.abs(move.x) > 0.1 || Math.abs(move.y) > 0.1)) {
-    speed = 6.2;
-    state.stamina = Math.max(0, state.stamina - dt * 22);
+    speed = 6.4;
+    state.stamina = Math.max(0, state.stamina - dt * 20);
   } else {
-    state.stamina = Math.min(100, state.stamina + dt * 12);
+    state.stamina = Math.min(100, state.stamina + dt * 14);
     if (state.stamina <= 5) {
       state.sprinting = false;
       document.getElementById('btn-sprint').classList.remove('active');
@@ -1754,7 +1728,7 @@ function updatePlayer(dt) {
           state.creakCooldown = 1.6;
           audio.playFloorCreak();
           triggerJumpscareFlash('🪵 ЕДЕН СЫҚЫРЛАДЫ! (ТЫНЫШ ЖҮР)');
-          attractGrannyToSound(cf.x, cf.z, 14.5);
+          attractGrannyToSound(cf.x, cf.z, 13.5);
           break;
         }
       }
@@ -1766,7 +1740,7 @@ function updatePlayer(dt) {
       if (!state.crouching) {
         audio.playStep(state.sprinting ? 0.22 : 0.12);
         if (state.sprinting) {
-          attractGrannyToSound(camera.position.x, camera.position.z, 11.5);
+          attractGrannyToSound(camera.position.x, camera.position.z, 11.0);
         }
       }
     }
@@ -1795,9 +1769,9 @@ function updateGranny(dt) {
   const gz = granny.mesh.position.z;
   const distToPlayer = Math.hypot(camera.position.x - gx, camera.position.z - gz);
 
-  let detectRange = 8.0 * state.horrorIntensity;
-  if (state.flashOn && state.flashBlackoutTimer <= 0) detectRange += 5.0;
-  if (state.sprinting) detectRange += 4.2;
+  let detectRange = 7.2 * state.horrorIntensity;
+  if (state.flashOn) detectRange += 4.2;
+  if (state.sprinting) detectRange += 3.8;
   if (state.crouching) detectRange -= 3.2;
 
   const wasChasing = granny.chasing;
@@ -1806,9 +1780,10 @@ function updateGranny(dt) {
       state.lockerInvestigateTimer -= dt;
       if (state.lockerInvestigateTimer <= 0) {
         granny.chasing = false;
-        const nextPt = pickValidGrannyTarget(gx, gz, 6);
-        granny.targetX = nextPt.x;
-        granny.targetZ = nextPt.z;
+        // Шкафтан шығуға кедергі болмас үшін Гренни басқа бөлмеге кетеді
+        const farPt = pickValidGrannyTarget(gx + 16, gz + 16, 8);
+        granny.targetX = farPt.x;
+        granny.targetZ = farPt.z;
       }
     } else {
       granny.chasing = false;
@@ -1821,7 +1796,7 @@ function updateGranny(dt) {
       audio.playAlert();
       triggerJumpscareFlash('🚨 ГРЕННИ СЕНІ КӨРДІ! ШКАФҚА ТЫҒЫЛ!');
     }
-  } else if (distToPlayer > detectRange + 5) {
+  } else if (distToPlayer > detectRange + 4.5) {
     granny.chasing = false;
   }
 
@@ -1829,7 +1804,7 @@ function updateGranny(dt) {
   if (granny.chasing) {
     threatEl.textContent = `🚨 ҚУҒЫН (${distToPlayer.toFixed(1)}м)`;
     threatEl.style.color = '#f87171';
-    grannyLight.intensity = 2.8;
+    grannyLight.intensity = 2.6;
   } else if (distToPlayer < 12) {
     threatEl.textContent = `⚠ ЖАҚЫН (${distToPlayer.toFixed(1)}м)`;
     threatEl.style.color = '#facc15';
@@ -1849,26 +1824,27 @@ function updateGranny(dt) {
     }
   }
 
-  const staticIntensity = distToPlayer < 11.5 ? Math.pow((11.5 - distToPlayer) / 11.5, 1.25) : 0;
+  const staticIntensity = distToPlayer < 11.0 ? Math.pow((11.0 - distToPlayer) / 11.0, 1.35) : 0;
   renderStaticNoise(staticIntensity);
   audio.setStaticLevel(staticIntensity);
 
   const vig = document.getElementById('danger-vignette');
   if (distToPlayer < 12.5) {
     const intensity = Math.max(0, (12.5 - distToPlayer) / 12.5);
-    vig.style.boxShadow = `inset 0 0 ${70 + intensity * 90}px rgba(180, 20, 20, ${intensity * 0.6}), inset 0 0 ${80 + intensity * 80}px rgba(220, 38, 38, ${intensity * 0.85})`;
+    vig.style.boxShadow = `inset 0 0 ${70 + intensity * 90}px rgba(180, 20, 20, ${intensity * 0.55}), inset 0 0 ${80 + intensity * 80}px rgba(220, 38, 38, ${intensity * 0.78})`;
   } else {
     vig.style.boxShadow = 'inset 0 0 110px rgba(153, 27, 27, 0.35)';
   }
 
   const distToTarget = Math.hypot(granny.targetX - gx, granny.targetZ - gz);
   if (!granny.chasing && distToTarget < 1.2) {
-    const nextPt = pickValidGrannyTarget(camera.position.x, camera.position.z, 6);
+    // Үйдің барлық бөлмелерін аралап патруль жасайды (тек ойыншының бөлмесінде тұрып қалмайды)
+    const nextPt = pickValidGrannyTarget(gx, gz, 9);
     granny.targetX = nextPt.x;
     granny.targetZ = nextPt.z;
   }
 
-  const gSpeed = (granny.chasing ? 4.4 : 2.65) * Math.min(1.25, Math.max(0.85, state.horrorIntensity));
+  const gSpeed = (granny.chasing ? 4.2 : 2.55) * Math.min(1.22, Math.max(0.85, state.horrorIntensity));
   const angle = Math.atan2(granny.targetX - gx, granny.targetZ - gz);
   granny.mesh.rotation.y = angle;
   const stepX = Math.sin(angle) * gSpeed * dt;
@@ -1883,7 +1859,7 @@ function updateGranny(dt) {
   else hitWall = true;
 
   if (hitWall && !granny.chasing) {
-    const fallbackPt = pickValidGrannyTarget(gx, gz, 5);
+    const fallbackPt = pickValidGrannyTarget(gx, gz, 7);
     granny.targetX = fallbackPt.x;
     granny.targetZ = fallbackPt.z;
   }
@@ -1897,7 +1873,7 @@ function updateGranny(dt) {
     granny.mesh.position.y = Math.abs(Math.cos(granny.walkPhase)) * 0.07;
   }
 
-  if (!state.hiding && distToPlayer < 1.35) {
+  if (!state.hiding && distToPlayer < 1.32) {
     handleCaughtOrGameOver(false);
   }
 }
